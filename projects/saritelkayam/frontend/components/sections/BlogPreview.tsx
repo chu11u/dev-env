@@ -29,6 +29,12 @@ function toPreview(post: BlogPost): PreviewPost {
   };
 }
 
+function isExcludedPost(post: PreviewPost): boolean {
+  return (
+    post.slug === "natural-makeup-guide" || post.title.includes("איפור")
+  );
+}
+
 const cardVariants = {
   hidden: { y: 24 },
   visible: {
@@ -45,17 +51,40 @@ interface BlogPreviewProps {
 export function BlogPreview({ initialPosts = [] }: BlogPreviewProps) {
   const { t, locale } = useTranslation();
   const shouldReduce = useReducedMotion();
-  const posts = initialPosts.map(toPreview);
+  const posts = initialPosts.map(toPreview).filter((post) => !isExcludedPost(post));
   const dateLocale = locale === "he" ? "he-IL" : "en-US";
+  const sectionTitle = locale === "he" ? "טיפים וחדשים" : t.blogTitle;
 
   if (posts.length === 0) {
     return null;
   }
 
   return (
-    <Section title={t.blogTitle} subtitle={t.blogSubtitle} bg="cream">
+    <Section title={sectionTitle} subtitle={t.blogSubtitle} bg="white" className="bg-[#F8F4F0]">
+      <div className="mx-auto mb-10 max-w-3xl">
+        <motion.figure
+          className="overflow-hidden rounded-2xl border border-[#E9DDD7] bg-white shadow-sm"
+          initial={shouldReduce ? false : { opacity: 0, y: 16 }}
+          whileInView={shouldReduce ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+        >
+          <div className="relative flex min-h-[200px] w-full items-center justify-center bg-[#FFFFFF] p-4 md:min-h-[280px] md:p-6">
+            <Image
+              src="/brand/v3/designs/myth-fact.jpg"
+              alt="מיתוס או עובדה? — טיפים ומידע מקצועי מהקליניקה של שרית אלקיים"
+              width={960}
+              height={540}
+              className="h-auto w-full max-h-[420px] object-contain"
+              sizes="(max-width: 768px) 100vw, 768px"
+              priority={false}
+            />
+          </div>
+        </motion.figure>
+      </div>
+
       <motion.div
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+        className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3"
         variants={{
           hidden: {},
           visible: {
@@ -71,8 +100,8 @@ export function BlogPreview({ initialPosts = [] }: BlogPreviewProps) {
             key={post.slug}
             variants={shouldReduce ? undefined : cardVariants}
           >
-            <Card className="overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
-              <div className="relative h-48 bg-cream-100">
+            <Card className="flex h-full flex-col overflow-hidden border border-[#E9DDD7] bg-white hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
+              <div className="relative h-48 bg-[#F8F4F0]">
                 <Image
                   src={post.featuredImage}
                   alt={post.title}
@@ -81,26 +110,34 @@ export function BlogPreview({ initialPosts = [] }: BlogPreviewProps) {
                 />
               </div>
 
-              <div className="p-6 flex flex-col flex-1">
-                <h3 className="font-heading text-lg md:text-xl font-semibold text-charcoal-800 mb-2">
-                  {post.title}
+              <div className="flex flex-1 flex-col p-6">
+                <h3 className="mb-2 font-heading text-lg font-semibold text-[#4A0D1E] md:text-xl">
+                  <a
+                    href={`/blog/${post.slug}`}
+                    className="rounded-sm text-[#4A0D1E] underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-[#4A0D1E] focus-visible:ring-offset-2"
+                  >
+                    {post.title}
+                  </a>
                 </h3>
 
-                <p className="font-body text-sm text-charcoal-500 leading-relaxed mb-4 flex-1">
+                <p className="mb-4 flex-1 font-body text-sm leading-relaxed text-[#7B3D45]">
                   {post.excerpt}
                 </p>
 
-                <div className="flex items-center gap-4 text-xs text-charcoal-400 pt-4 border-t border-cream-200">
+                <div className="flex items-center gap-4 border-t border-[#E9DDD7] pt-4 text-xs text-[#8A6A3C]">
                   <span className="flex items-center gap-1">
-                    <Calendar size={12} />{" "}
-                    {new Date(post.date).toLocaleDateString(dateLocale, {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
+                    <Calendar size={12} aria-hidden="true" />{" "}
+                    <time dateTime={post.date}>
+                      {new Date(post.date).toLocaleDateString(dateLocale, {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </time>
                   </span>
                   <span className="flex items-center gap-1">
-                    <Clock size={12} /> {post.readTime} {t.blogReadTime}
+                    <Clock size={12} aria-hidden="true" /> {post.readTime}{" "}
+                    {t.blogReadTime}
                   </span>
                 </div>
 
@@ -109,6 +146,7 @@ export function BlogPreview({ initialPosts = [] }: BlogPreviewProps) {
                     variant="outline"
                     size="sm"
                     href={`/blog/${post.slug}`}
+                    className="border-[#4A0D1E] text-[#4A0D1E] hover:bg-[#4A0D1E] hover:text-white focus-visible:bg-[#4A0D1E] focus-visible:text-white"
                   >
                     {t.blogReadMore}
                   </Button>
@@ -119,8 +157,13 @@ export function BlogPreview({ initialPosts = [] }: BlogPreviewProps) {
         ))}
       </motion.div>
 
-      <div className="text-center mt-10">
-        <Button variant="secondary" size="md" href="/blog">
+      <div className="mt-10 text-center">
+        <Button
+          variant="secondary"
+          size="md"
+          href="/blog"
+          className="bg-[#4A0D1E] text-white hover:bg-[#5E1428] focus-visible:bg-[#5E1428]"
+        >
           {t.blogViewAll}
         </Button>
       </div>
