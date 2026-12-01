@@ -9,30 +9,6 @@ import { Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { fetchTestimonials, adaptTestimonial } from "@/lib/api";
 
-const fallbackItems = [
-  {
-    name: "רחל מ'",
-    service: "פלזמה ליפטינג",
-    rating: 5,
-    text: "שרית מקצועית, קשובה ומדויקת. הרגשתי בידיים הכי טובות מהרגע הראשון והעור שלי נראה רענן וחיוני יותר.",
-    avatarLabel: "רחל מ'",
-  },
-  {
-    name: "דנה כ'",
-    service: "אבחון עור ותהליך חידוש",
-    rating: 5,
-    text: "אבחון העור פתח לי את העיניים — לראשונה הבנתי מה העור שלי באמת צריך וקיבלתי תוכנית אישית מסודרת.",
-    avatarLabel: "דנה כ'",
-  },
-  {
-    name: "שירה ת'",
-    service: "טיפול לצלקות פוסט אקנה",
-    rating: 5,
-    text: "ליווי אישי, יחס חם ותהליך מסודר לאורך כל הדרך. מרגישים את הידע והניסיון של שרית בכל מפגש.",
-    avatarLabel: "שירה ת'",
-  },
-];
-
 interface TestimonialItem {
   id: string;
   name: string;
@@ -41,6 +17,33 @@ interface TestimonialItem {
   text: string;
   avatar: string | null;
 }
+
+const fallbackItems: Pick<
+  TestimonialItem,
+  "id" | "name" | "service" | "rating" | "text"
+>[] = [
+  {
+    id: "1",
+    name: "רחל מ'",
+    service: "פלזמה ליפטינג",
+    rating: 5,
+    text: "שרית מקצועית, קשובה ומדויקת. הרגשתי בידיים הכי טובות מהרגע הראשון והעור שלי נראה רענן וחיוני יותר.",
+  },
+  {
+    id: "2",
+    name: "דנה כ'",
+    service: "אבחון עור ותהליך חידוש",
+    rating: 5,
+    text: "אבחון העור פתח לי את העיניים — לראשונה הבנתי מה העור שלי באמת צריך וקיבלתי תוכנית אישית מסודרת.",
+  },
+  {
+    id: "3",
+    name: "שירה ת'",
+    service: "טיפול לצלקות פוסט אקנה",
+    rating: 5,
+    text: "ליווי אישי, יחס חם ותהליך מסודר לאורך כל הדרך. מרגישים את הידע והניסיון של שרית בכל מפגש.",
+  },
+];
 
 function StarRating({ count }: { count: number }) {
   return (
@@ -71,7 +74,7 @@ const cardVariants = {
 export function TestimonialsSection() {
   const { t, locale } = useTranslation();
   const [items, setItems] = useState<TestimonialItem[]>(
-    fallbackItems.map((item) => ({ ...item, id: item.name, avatar: null })),
+    fallbackItems.map((item) => ({ ...item, avatar: null })),
   );
 
   useEffect(() => {
