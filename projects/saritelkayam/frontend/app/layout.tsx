@@ -1,37 +1,48 @@
 import type { Metadata } from "next";
-import { Frank_Ruhl_Libre, Heebo } from "next/font/google";
+import { Assistant, Playfair_Display, Great_Vibes } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import LocaleWrapper from "@/components/layout/LocaleProvider";
 import Analytics from "@/components/common/Analytics";
 import "@/styles/globals.css";
 
-const frankRuhlLibre = Frank_Ruhl_Libre({
-  subsets: ["latin", "hebrew"],
-  variable: "--font-frank-ruhl",
+const assistant = Assistant({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["hebrew", "latin"],
+  variable: "--font-assistant",
   display: "swap",
 });
 
-const heebo = Heebo({
-  subsets: ["latin", "hebrew"],
-  variable: "--font-heebo",
+const playfair = Playfair_Display({
+  weight: ["400", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const greatVibes = Great_Vibes({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-great-vibes",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "שרית אלקיים | קוסמטיקאית מקצועית",
   description:
-    "קוסמטיקאית מקצועית לטיפוח היופי הטבעי שלך. תאמי תור עוד היום לטיפולי עור, איפור, וטיפולי יופי מותאמים אישית.",
+    "קליניקה לטיפולי עור ואסתטיקה מתקדמת בבאר יעקב — טיפולי פלזמה ליפטינג, קילוף וחידוש, צלקות פוסט אקנה וטיפולי עור מותאמים אישית.",
   openGraph: {
     title: "שרית אלקיים | קוסמטיקאית מקצועית",
-    description: "קוסמטיקאית מקצועית לטיפוח היופי הטבעי שלך.",
+    description:
+      "קליניקה לטיפולי עור ואסתטיקה מתקדמת בבאר יעקב — טיפולי פלזמה ליפטינג, קילוף וחידוש, צלקות פוסט אקנה וטיפולי עור מותאמים אישית.",
     type: "website",
     locale: "he_IL",
   },
   twitter: {
     card: "summary",
     title: "שרית אלקיים | קוסמטיקאית מקצועית",
-    description: "קוסמטיקאית מקצועית לטיפוח היופי הטבעי שלך.",
+    description:
+      "קליניקה לטיפולי עור ואסתטיקה מתקדמת בבאר יעקב — טיפולי פלזמה ליפטינג, קילוף וחידוש, צלקות פוסט אקנה וטיפולי עור מותאמים אישית.",
   },
 };
 
@@ -44,12 +55,15 @@ export default function RootLayout({
     <html
       lang="he"
       dir="rtl"
-      className={`${frankRuhlLibre.variable} ${heebo.variable}`}
+      className={`${assistant.variable} ${playfair.variable} ${greatVibes.variable}`}
     >
       <body className={`font-body bg-cream-50 text-charcoal-600 antialiased`}>
+        <a href="#main-content" className="skip-to-content">
+          דלגי לתוכן הראשי
+        </a>
         <LocaleWrapper>
           <Header />
-          <main className="min-h-screen" role="main">
+          <main id="main-content" className="min-h-screen" role="main">
             {children}
           </main>
           <Footer />

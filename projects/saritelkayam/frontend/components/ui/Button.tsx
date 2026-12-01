@@ -29,11 +29,12 @@ interface LinkButtonProps
 type Props = ButtonProps | LinkButtonProps;
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-rose-400 text-white hover:bg-rose-500 focus-visible:bg-rose-600",
+  primary:
+    "bg-[#4A0D1E] text-white hover:bg-[#5E1428] focus-visible:bg-[#5E1428]",
   secondary:
-    "bg-burgundy-500 text-white hover:bg-burgundy-600 focus-visible:bg-burgundy-700",
+    "bg-[#7B3D45] text-white hover:bg-[#612D34] focus-visible:bg-[#612D34]",
   outline:
-    "border-2 border-rose-400 text-rose-400 hover:bg-rose-400 hover:text-white focus-visible:bg-rose-400 focus-visible:text-white",
+    "border-2 border-[#4A0D1E] text-[#4A0D1E] hover:bg-[#4A0D1E] hover:text-white focus-visible:bg-[#4A0D1E] focus-visible:text-white",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
