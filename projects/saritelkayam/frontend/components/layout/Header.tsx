@@ -105,7 +105,7 @@ export function Header() {
                   <li key={link.href} role="menuitem">
                     <a
                       href={link.href}
-                      className={`block min-h-[44px] flex items-center px-4 ${linkClass("bookCta" in link && link.bookCta)}`}
+                      className={`block min-h-[44px] flex items-center px-4 ${linkClass(link.bookCta)}`}
                       onClick={() => setMobileMenuOpen(false)}
                       {...(link.bookCta ? { "data-umami-event": "book-click" } : {})}
                     >
