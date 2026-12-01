@@ -84,18 +84,58 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
   const dateLocale = locale === "he" ? "he-IL" : "en-US";
   const articleRef = useReadingAnalytics(post.slug);
 
-  // Simple markdown rendering: convert headers, paragraphs, lists, links
+  // Simple markdown rendering: headers, paragraphs, grouped lists, blockquotes, links
   const renderMarkdown = (md: string) => {
     const lines = md.split("\n");
     const elements: React.ReactNode[] = [];
-    let inList = false;
+    type ListKind = "ul" | "ol";
+    let listBuffer: { kind: ListKind; items: React.ReactNode[] } | null = null;
+
+    const flushList = (keySuffix: string | number) => {
+      if (!listBuffer) return;
+      const { kind, items } = listBuffer;
+      const listClass =
+        "list-inside space-y-1 my-4 text-charcoal-600 font-body";
+      if (kind === "ul") {
+        elements.push(
+          <ul key={`list-${keySuffix}`} className={`list-disc ${listClass}`}>
+            {items}
+          </ul>,
+        );
+      } else {
+        elements.push(
+          <ol
+            key={`olist-${keySuffix}`}
+            className={`list-decimal ${listClass}`}
+          >
+            {items}
+          </ol>,
+        );
+      }
+      listBuffer = null;
+    };
+
+    const appendListItem = (
+      kind: ListKind,
+      content: React.ReactNode,
+      lineKey: number,
+    ) => {
+      if (listBuffer && listBuffer.kind !== kind) {
+        flushList(`switch-${lineKey}`);
+      }
+      if (!listBuffer) {
+        listBuffer = { kind, items: [] };
+      }
+      listBuffer.items.push(
+        <li key={lineKey} className="text-charcoal-600 font-body">
+          {content}
+        </li>,
+      );
+    };
 
     lines.forEach((line, i) => {
       if (line.match(/^######\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h6
             key={i}
@@ -105,10 +145,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           </h6>,
         );
       } else if (line.match(/^#####\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h5
             key={i}
@@ -118,10 +155,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           </h5>,
         );
       } else if (line.match(/^####\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h4
             key={i}
@@ -131,10 +165,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           </h4>,
         );
       } else if (line.match(/^###\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h3
             key={i}
@@ -144,10 +175,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           </h3>,
         );
       } else if (line.match(/^##\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h2
             key={i}
@@ -157,10 +185,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           </h2>,
         );
       } else if (line.match(/^#\s/)) {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <h1
             key={i}
@@ -169,55 +194,33 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
             {line.replace(/^#\s/, "")}
           </h1>,
         );
-      } else if (line.match(/^- /)) {
-        if (!inList) {
-          elements.push(
-            <ul
-              key={`list-${i}`}
-              className="list-disc list-inside space-y-1 my-4 text-charcoal-600 font-body"
-            >
-              <li key={i}>{renderInlineMarkdown(line.replace(/^- /, ""))}</li>
-            </ul>,
-          );
-          inList = true;
-        } else {
-          elements.push(
-            <li key={i} className="text-charcoal-600 font-body">
-              {renderInlineMarkdown(line.replace(/^- /, ""))}
-            </li>,
-          );
-        }
+      } else if (line.match(/^>\s?/)) {
+        flushList(i);
+        elements.push(
+          <blockquote
+            key={i}
+            className="border-s-4 border-[#B28B65] bg-[#E9DDD7]/40 px-4 py-3 my-4 text-[#4A0D1E] rounded-e-lg"
+          >
+            {renderInlineMarkdown(line.replace(/^>\s?/, ""))}
+          </blockquote>,
+        );
+      } else if (line.match(/^[-*]\s/)) {
+        appendListItem(
+          "ul",
+          renderInlineMarkdown(line.replace(/^[-*]\s/, "")),
+          i,
+        );
       } else if (line.match(/^\d+\.\s/)) {
-        if (!inList) {
-          elements.push(
-            <ol
-              key={`olist-${i}`}
-              className="list-decimal list-inside space-y-1 my-4 text-charcoal-600 font-body"
-            >
-              <li key={i}>
-                {renderInlineMarkdown(line.replace(/^\d+\.\s/, ""))}
-              </li>
-            </ol>,
-          );
-          inList = true;
-        } else {
-          elements.push(
-            <li key={i} className="text-charcoal-600 font-body">
-              {renderInlineMarkdown(line.replace(/^\d+\.\s/, ""))}
-            </li>,
-          );
-        }
+        appendListItem(
+          "ol",
+          renderInlineMarkdown(line.replace(/^\d+\.\s/, "")),
+          i,
+        );
       } else if (line.trim() === "") {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(<br key={i} />);
       } else {
-        if (inList) {
-          elements.push(<></>);
-          inList = false;
-        }
+        flushList(i);
         elements.push(
           <p
             key={i}
@@ -229,6 +232,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
       }
     });
 
+    flushList("end");
     return elements;
   };
 
@@ -272,7 +276,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
         parts.push(
           <code
             key={parts.length}
-            className="bg-cream-200 text-rose-600 px-1.5 py-0.5 rounded text-sm"
+            className="text-[#4A0D1E] bg-[#E9DDD7]/60 px-1.5 py-0.5 rounded text-sm"
           >
             {codeMatch[1]}
           </code>,
@@ -290,7 +294,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           <a
             key={parts.length}
             href={linkMatch[2]}
-            className="text-rose-400 hover:underline"
+            className="text-[#4A0D1E] underline hover:text-[#7B3D45]"
             target="_blank"
             rel="noopener noreferrer"
             {...(isBookingLink(linkMatch[2])

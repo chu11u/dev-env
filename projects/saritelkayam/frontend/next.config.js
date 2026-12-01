@@ -6,6 +6,16 @@ const nextConfig = {
 
   allowedDevOrigins: ["saritelkayam.apps.elkayam.me", "saritelkayam.com"],
 
+  async redirects() {
+    return [
+      {
+        source: "/blog/plasma-pen-wrinkle-tightening-test",
+        destination: "/blog/plasma-pen-wrinkle-tightening",
+        permanent: true,
+      },
+    ];
+  },
+
   // Proxy /api/ requests to the backend
   // Use beforeFiles to ensure non-GET requests (PUT, POST, DELETE) are properly forwarded
   async rewrites() {
