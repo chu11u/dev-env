@@ -1,4 +1,4 @@
-import { Router, Response } from "express";
+import { Router, Response, Request } from "express";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
@@ -12,6 +12,43 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
+// File type detection using magic bytes
+async function detectFileType(buffer: Buffer): Promise<string | null> {
+  // JPEG: FF D8 FF
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+  // PNG: 89 50 4E 47
+  if (buffer.length >= 8 && 
+      buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+    return "image/png";
+  }
+  // WebP: 52 49 46 46 (RIFF) + WEBP
+  if (buffer.length >= 12 && 
+      buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+      buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50) {
+    return "image/webp";
+  }
+  return null;
+}
+
+// Allowed MIME types
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+// Map MIME type to extension
+function getExtensionFromMimeType(mimeType: string): string {
+  switch (mimeType) {
+    case "image/jpeg":
+      return ".jpg";
+    case "image/png":
+      return ".png";
+    case "image/webp":
+      return ".webp";
+    default:
+      return "";
+  }
+}
+
 // Multer storage configuration
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -20,8 +57,8 @@ const storage = multer.diskStorage({
   filename: (_req, file, cb) => {
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 8);
-    const ext = path.extname(file.originalname);
-    cb(null, `${timestamp}-${random}${ext}`);
+    // Extension will be set after magic byte verification
+    cb(null, `${timestamp}-${random}-pending`);
   },
 });
 
@@ -39,17 +76,41 @@ const upload = multer({
   },
 });
 
-// POST /api/upload/image — Upload an image
+// POST /api/upload/image — Upload an image with magic byte verification
 router.post(
   "/upload/image",
   upload.single("image"),
-  (_req, res: Response) => {
+  async (_req: Request & { file?: Express.Multer.File }, res: Response) => {
     try {
-      const file = (_req as any).file;
+      const file = _req.file;
       if (!file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      res.json({ url: `/uploads/${file.filename}` });
+
+      // Read the uploaded file to verify magic bytes
+      const filePath = path.join(UPLOAD_DIR, file.filename);
+      const buffer = fs.readFileSync(filePath);
+      
+      // Detect actual file type from magic bytes
+      const detectedType = await detectFileType(buffer);
+      
+      if (!detectedType || !ALLOWED_TYPES.has(detectedType)) {
+        // Delete the uploaded file
+        fs.unlinkSync(filePath);
+        return res.status(400).json({ error: "Invalid file type. Only JPEG, PNG, and WebP are allowed" });
+      }
+
+      // Get correct extension from verified type
+      const ext = getExtensionFromMimeType(detectedType);
+      
+      // Rename file with correct extension
+      const newFilename = `${file.filename.split("-pending")[0]}${ext}`;
+      fs.renameSync(filePath, path.join(UPLOAD_DIR, newFilename));
+      
+      // Update file reference
+      file.filename = newFilename;
+
+      res.json({ url: `/uploads/${newFilename}` });
     } catch (error) {
       console.error("POST /upload/image error:", error);
       res.status(500).json({ error: "Failed to upload image" });
@@ -57,9 +118,15 @@ router.post(
   },
 );
 
-// DELETE /api/upload/image/:filename — Delete an uploaded image
-router.delete("/upload/image/:filename", (_req, res: Response) => {
+// DELETE /api/upload/image/:filename — Delete an uploaded image (requires auth)
+router.delete("/upload/image/:filename", (_req: Request, res: Response) => {
   try {
+    // Check for authentication (session/token)
+    const authHeader = _req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+
     const filename = _req.params.filename;
     const filePath = path.join(UPLOAD_DIR, filename);
 
