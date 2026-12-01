@@ -2,6 +2,7 @@ import { Router, Response, Request } from "express";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import { requireAuth } from "./auth";
 
 const router = Router();
 
@@ -119,15 +120,13 @@ router.post(
 );
 
 // DELETE /api/upload/image/:filename — Delete an uploaded image (requires auth)
-router.delete("/upload/image/:filename", (_req: Request, res: Response) => {
+router.delete("/upload/image/:filename", requireAuth, (_req: Request, res: Response) => {
   try {
-    // Check for authentication (session/token)
-    const authHeader = _req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Authentication required" });
+    const filename = String(_req.params.filename || "");
+    if (!filename || path.basename(filename) !== filename) {
+      return res.status(400).json({ error: "Invalid filename" });
     }
 
-    const filename = _req.params.filename;
     const filePath = path.join(UPLOAD_DIR, filename);
 
     // Prevent path traversal
