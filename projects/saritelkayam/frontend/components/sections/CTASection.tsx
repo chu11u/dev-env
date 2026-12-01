@@ -78,7 +78,7 @@ export function CTASection({
               variant="primary"
               size="lg"
               href={primaryHref}
-              className="border-2 border-[#B28B65] bg-[#F8F4F0] text-[#4A0D1E] hover:bg-[#FFFFFF] focus-visible:bg-[#FFFFFF]"
+              className="relative z-10 border-2 border-[#B28B65] !bg-[#F8F4F0] !text-[#4A0D1E] hover:!bg-[#FFFFFF] focus-visible:!bg-[#FFFFFF] focus-visible:!text-[#4A0D1E]"
               {...bookUmami}
             >
               {displayPrimary}
