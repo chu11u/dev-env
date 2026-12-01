@@ -224,6 +224,21 @@ export function getServiceCategoryIcon(category: string): string {
   return SERVICE_CATEGORY_META[category]?.icon || "✨";
 }
 
+// ─── Product badge translation map ────────────────────────
+
+/** Product badge display names per locale */
+export const PRODUCT_BADGE_LABELS: Record<string, string> = {
+  "Best Seller": "נמכר ביותר",
+  "Staff Pick": "מומלץ בקליניקה",
+  Essential: "חיוני",
+};
+
+/** Display a product badge in the current locale */
+export function getBadgeLabel(badge: string | null, locale: string): string | null {
+  if (!badge) return null;
+  return locale === "he" ? PRODUCT_BADGE_LABELS[badge] || badge : badge;
+}
+
 // ─── Admin API ───────────────────────────────────────────
 
 /** Get all posts (including drafts) — for admin */

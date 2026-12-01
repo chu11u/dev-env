@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { fetchProducts, adaptProduct, getCategoryLabel } from "@/lib/api";
+import { fetchProducts, adaptProduct, getCategoryLabel, getBadgeLabel } from "@/lib/api";
 
 interface ProductItem {
   id: string;
@@ -107,9 +107,9 @@ export function ProductsPreview() {
                     fill
                     className="object-cover"
                   />
-                  {product.badge && (
+                  {getBadgeLabel(product.badge, locale) && (
                     <div className="absolute top-3 start-3">
-                      <Badge variant="accent">{product.badge}</Badge>
+                      <Badge variant="accent">{getBadgeLabel(product.badge, locale)}</Badge>
                     </div>
                   )}
                 </div>
