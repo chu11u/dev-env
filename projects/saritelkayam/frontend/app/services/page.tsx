@@ -25,10 +25,14 @@ export default function ServicesPage() {
       <section className="bg-white py-12 md:py-16">
         <Container>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {CLINIC_TREATMENTS.map((item) => (
+            {CLINIC_TREATMENTS.map((item, index) => (
               <article
                 key={item.title}
-                className="flex flex-col h-full rounded-2xl border border-[#E9DDD7] bg-[#F8F4F0] p-6 shadow-sm ring-1 ring-[#B28B65]/25"
+                className={`flex flex-col h-full rounded-2xl border border-[#E9DDD7] bg-[#F8F4F0] p-6 shadow-sm ring-1 ring-[#B28B65]/25${
+                  CLINIC_TREATMENTS.length === 7 && index === 6
+                    ? " lg:col-start-2"
+                    : ""
+                }`}
               >
                 <h2 className="font-heading text-lg font-semibold text-[#4A0D1E] mb-2">
                   {item.title}
