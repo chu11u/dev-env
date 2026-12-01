@@ -18,33 +18,6 @@ interface TestimonialItem {
   avatar: string | null;
 }
 
-const fallbackItems: Pick<
-  TestimonialItem,
-  "id" | "name" | "service" | "rating" | "text"
->[] = [
-  {
-    id: "1",
-    name: "רחל מ'",
-    service: "פלזמה ליפטינג",
-    rating: 5,
-    text: "שרית מקצועית, קשובה ומדויקת. הרגשתי בידיים הכי טובות מהרגע הראשון והעור שלי נראה רענן וחיוני יותר.",
-  },
-  {
-    id: "2",
-    name: "דנה כ'",
-    service: "אבחון עור ותהליך חידוש",
-    rating: 5,
-    text: "אבחון העור פתח לי את העיניים — לראשונה הבנתי מה העור שלי באמת צריך וקיבלתי תוכנית אישית מסודרת.",
-  },
-  {
-    id: "3",
-    name: "שירה ת'",
-    service: "טיפול לצלקות פוסט אקנה",
-    rating: 5,
-    text: "ליווי אישי, יחס חם ותהליך מסודר לאורך כל הדרך. מרגישים את הידע והניסיון של שרית בכל מפגש.",
-  },
-];
-
 function StarRating({ count }: { count: number }) {
   return (
     <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`} role="img">
@@ -71,27 +44,34 @@ const cardVariants = {
   },
 };
 
+function isMakeupTestimonial(api: {
+  serviceHe?: string | null;
+  serviceEn?: string | null;
+}): boolean {
+  return (
+    !!api.serviceHe?.toLowerCase().includes("איפור") ||
+    !!api.serviceEn?.toLowerCase().includes("makeup")
+  );
+}
+
 export function TestimonialsSection() {
   const { t, locale } = useTranslation();
-  const [items, setItems] = useState<TestimonialItem[]>(
-    fallbackItems.map((item) => ({ ...item, avatar: null })),
-  );
+  const [items, setItems] = useState<TestimonialItem[]>([]);
 
   useEffect(() => {
     fetchTestimonials(true)
       .then((data) => {
-        // Filter out testimonials mentioning makeup/איפור
-        const filtered = data.filter(
-          (api) =>
-            !api.serviceHe?.toLowerCase().includes("איפור") &&
-            !api.serviceEn?.toLowerCase().includes("makeup"),
-        );
+        const filtered = data.filter((api) => !isMakeupTestimonial(api));
         setItems(filtered.map((api) => adaptTestimonial(api, locale)));
       })
       .catch(() => {
-        /* keep fallback */
+        setItems([]);
       });
   }, [locale]);
+
+  if (items.length === 0) {
+    return null;
+  }
 
   return (
     <Section
