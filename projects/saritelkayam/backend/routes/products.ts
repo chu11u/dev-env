@@ -11,7 +11,9 @@ router.get("/products", async (_req: Request, res: Response) => {
 		const products = await db.product.findMany({
 			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 		});
-		res.json(products);
+		// Strip price from public responses
+		const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+		res.json(sanitizedProducts);
 	} catch (error) {
 		console.error("GET /products error:", error);
 		res.status(500).json({ error: "Failed to fetch products" });
@@ -25,7 +27,9 @@ router.get("/products/featured", async (_req: Request, res: Response) => {
 			where: { featured: true },
 			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 		});
-		res.json(products);
+		// Strip price from public responses
+		const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+		res.json(sanitizedProducts);
 	} catch (error) {
 		console.error("GET /products/featured error:", error);
 		res.status(500).json({ error: "Failed to fetch products" });
@@ -41,7 +45,9 @@ router.get(
 				where: { category: req.params.category },
 				orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 			});
-			res.json(products);
+			// Strip price from public responses
+			const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+			res.json(sanitizedProducts);
 		} catch (error) {
 			console.error("GET /products/category/:category error:", error);
 			res.status(500).json({ error: "Failed to fetch products" });
