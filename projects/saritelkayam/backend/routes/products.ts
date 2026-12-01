@@ -3,6 +3,11 @@ import db from "../lib/db";
 
 const router = Router();
 
+const stripPrice = <T extends { price?: unknown }>({
+	price: _price,
+	...rest
+}: T) => rest;
+
 // ─── Public Routes ───────────────────────────────────────
 
 // GET /api/products — List all products
@@ -12,7 +17,7 @@ router.get("/products", async (_req: Request, res: Response) => {
 			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 		});
 		// Strip price from public responses
-		const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+		const sanitizedProducts = products.map(stripPrice);
 		res.json(sanitizedProducts);
 	} catch (error) {
 		console.error("GET /products error:", error);
@@ -28,7 +33,7 @@ router.get("/products/featured", async (_req: Request, res: Response) => {
 			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 		});
 		// Strip price from public responses
-		const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+		const sanitizedProducts = products.map(stripPrice);
 		res.json(sanitizedProducts);
 	} catch (error) {
 		console.error("GET /products/featured error:", error);
@@ -46,7 +51,7 @@ router.get(
 				orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
 			});
 			// Strip price from public responses
-			const sanitizedProducts = products.map(({ price, ...rest }) => rest);
+			const sanitizedProducts = products.map(stripPrice);
 			res.json(sanitizedProducts);
 		} catch (error) {
 			console.error("GET /products/category/:category error:", error);
