@@ -187,7 +187,7 @@ export async function fetchServices(): Promise<ApiService[]> {
 
 /** Product category display names per locale */
 export const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
-  Cleansers: "משתפים",
+  Cleansers: "ניקוי פנים",
   Serums: "סרומים",
   Moisturizers: "קרמים",
   "Sun Protection": "הגנה מהשמש",
@@ -208,7 +208,6 @@ export const SERVICE_CATEGORY_META: Record<
   Facials: { icon: "💆‍♀️", labelHe: "פילינגים" },
   "Skin Analysis": { icon: "🔬", labelHe: "אבחון עור" },
   "Body Treatments": { icon: "✨", labelHe: "טיפולי גוף" },
-  Makeup: { icon: "💄", labelHe: "איפור" },
 };
 
 /** Display a service category name in the current locale */
