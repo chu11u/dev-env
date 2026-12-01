@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import fs from "fs";
 import path from "path";
+import cookieParser from "cookie-parser";
 import blogRoutes from "./routes/blog";
 import authRoutes from "./routes/auth";
 import testimonialsRoutes from "./routes/testimonials";
@@ -12,6 +13,9 @@ import uploadRoutes from "./routes/upload";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Security: Hide X-Powered-By header
+app.disable("x-powered-by");
 
 // CORS — allow frontend during dev and production
 app.use(
@@ -27,6 +31,7 @@ app.use(
 );
 
 app.use(express.json());
+app.use(cookieParser());
 
 // Ensure uploads directory exists
 const UPLOAD_DIR = "/app/uploads";

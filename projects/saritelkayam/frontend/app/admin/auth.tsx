@@ -14,11 +14,9 @@ interface AuthContextType {
 }
 
 function getAuthState() {
-  try {
-    return localStorage.getItem("admin_token") === "admin-authenticated";
-  } catch {
-    return false;
-  }
+  // Check if we have a valid session cookie (not localStorage)
+  // This will be handled by the browser's cookie store
+  return false;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -28,12 +26,27 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(getAuthState);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Keep localStorage in sync across tabs
+  // Check auth status on mount and when cookies change
   useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        const res = await fetch("/api/admin/health", {
+          method: "GET",
+          credentials: "include",
+        });
+        setIsAuthenticated(res.ok);
+      } catch {
+        setIsAuthenticated(false);
+      }
+    };
+
+    checkAuthStatus();
+
+    // Re-check on storage events (for multi-tab sync)
     const handleStorage = () => {
-      setIsAuthenticated(getAuthState());
+      checkAuthStatus();
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -43,18 +56,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ password }),
     });
+
     if (res.ok) {
-      localStorage.setItem("admin_token", "admin-authenticated");
       setIsAuthenticated(true);
     } else {
-      throw new Error("Invalid password");
+      const error = await res.json().catch(() => ({ error: "Login failed" }));
+      throw new Error(error.error || "Invalid password");
     }
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem("admin_token");
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
     setIsAuthenticated(false);
     window.location.href = "/admin";
   }, []);

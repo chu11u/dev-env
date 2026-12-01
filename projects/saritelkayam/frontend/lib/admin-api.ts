@@ -124,10 +124,23 @@ export interface UpdateSettingData {
   category?: string;
 }
 
-// ─── Helper: fetch with error handling ──────────────────────
+// ─── Helper: fetch with error handling and credentials include ──────────────────────
 
 async function apiFetch(path: string, options?: RequestInit): Promise<any> {
-  const res = await fetch(path, options);
+  const defaultOptions: RequestInit = {
+    headers: { "Content-Type": "application/json" },
+    credentials: "include", // Include cookies for session auth
+  };
+
+  const mergedOptions: RequestInit = {
+    ...defaultOptions,
+    ...options,
+    headers: options?.headers
+      ? { ...defaultOptions.headers, ...options.headers }
+      : defaultOptions.headers,
+  };
+
+  const res = await fetch(path, mergedOptions);
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: "Request failed" }));
     throw new Error(error.error || `Request failed with status ${res.status}`);
@@ -154,7 +167,6 @@ export async function createTestimonial(
 ): Promise<Testimonial> {
   return apiFetch("/api/admin/testimonials", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -165,7 +177,6 @@ export async function updateTestimonial(
 ): Promise<Testimonial> {
   return apiFetch(`/api/admin/testimonials/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -197,7 +208,6 @@ export async function getProductsByCategory(
 export async function createProduct(data: CreateProductData): Promise<Product> {
   return apiFetch("/api/admin/products", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -208,7 +218,6 @@ export async function updateProduct(
 ): Promise<Product> {
   return apiFetch(`/api/admin/products/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -236,7 +245,6 @@ export async function getServicesByCategory(
 export async function createService(data: CreateServiceData): Promise<Service> {
   return apiFetch("/api/admin/services", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -247,7 +255,6 @@ export async function updateService(
 ): Promise<Service> {
   return apiFetch(`/api/admin/services/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -273,7 +280,6 @@ export async function getSetting(key: string): Promise<Setting> {
 export async function createSetting(data: CreateSettingData): Promise<Setting> {
   return apiFetch("/api/admin/settings", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
@@ -284,7 +290,6 @@ export async function updateSetting(
 ): Promise<Setting> {
   return apiFetch(`/api/admin/settings/${key}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
