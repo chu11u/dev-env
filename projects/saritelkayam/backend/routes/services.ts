@@ -11,7 +11,9 @@ router.get("/services", async (_req: Request, res: Response) => {
     const services = await db.service.findMany({
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
-    res.json(services);
+    // Strip price from public responses
+    const sanitizedServices = services.map(({ price, ...rest }) => rest);
+    res.json(sanitizedServices);
   } catch (error) {
     console.error("GET /services error:", error);
     res.status(500).json({ error: "Failed to fetch services" });
@@ -27,7 +29,9 @@ router.get(
         where: { category: req.params.category },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       });
-      res.json(services);
+      // Strip price from public responses
+      const sanitizedServices = services.map(({ price, ...rest }) => rest);
+      res.json(sanitizedServices);
     } catch (error) {
       console.error("GET /services/category/:category error:", error);
       res.status(500).json({ error: "Failed to fetch services" });
