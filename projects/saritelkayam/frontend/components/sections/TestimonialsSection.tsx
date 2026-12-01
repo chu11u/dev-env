@@ -11,25 +11,25 @@ import { fetchTestimonials, adaptTestimonial } from "@/lib/api";
 
 const fallbackItems = [
   {
-    name: "Rachel M.",
-    service: "Signature Facial",
+    name: "רחל מ'",
+    service: "פלזמה ליפטינג",
     rating: 5,
-    text: "Sarit is absolutely amazing! My skin has never looked better.",
-    avatarLabel: "Rachel M.",
+    text: "שרית מקצועית, קשובה ומדויקת. הרגשתי בידיים הכי טובות מהרגע הראשון והעור שלי נראה רענן וחיוני יותר.",
+    avatarLabel: "רחל מ'",
   },
   {
-    name: "Dana K.",
-    service: "Skin Analysis",
+    name: "דנה כ'",
+    service: "אבחון עור ותהליך חידוש",
     rating: 5,
-    text: "The skin analysis opened my eyes to what my skin really needs.",
-    avatarLabel: "Dana K.",
+    text: "אבחון העור פתח לי את העיניים — לראשונה הבנתי מה העור שלי באמת צריך וקיבלתי תוכנית אישית מסודרת.",
+    avatarLabel: "דנה כ'",
   },
   {
-    name: "Maya L.",
-    service: "Bridal Makeup",
+    name: "שירה ת'",
+    service: "טיפול לצלקות פוסט אקנה",
     rating: 5,
-    text: "Sarit did my bridal makeup and I looked flawless all day!",
-    avatarLabel: "Maya L.",
+    text: "ליווי אישי, יחס חם ותהליך מסודר לאורך כל הדרך. מרגישים את הידע והניסיון של שרית בכל מפגש.",
+    avatarLabel: "שירה ת'",
   },
 ];
 
@@ -44,13 +44,14 @@ interface TestimonialItem {
 
 function StarRating({ count }: { count: number }) {
   return (
-    <div className="flex gap-0.5" aria-label={`${count} out of 5 stars`}>
+    <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`}>
       {[...Array(5)].map((_, i) => (
         <Star
           key={i}
           size={14}
+          aria-hidden="true"
           className={
-            i < count ? "fill-gold-500 text-gold-500" : "text-cream-300"
+            i < count ? "fill-[#8A6A3C] text-[#8A6A3C]" : "text-[#E9DDD7]"
           }
         />
       ))}
@@ -75,9 +76,15 @@ export function TestimonialsSection() {
 
   useEffect(() => {
     fetchTestimonials(true)
-      .then((data) =>
-        setItems(data.map((api) => adaptTestimonial(api, locale))),
-      )
+      .then((data) => {
+        // Filter out testimonials mentioning makeup/איפור
+        const filtered = data.filter(
+          (api) =>
+            !api.serviceHe?.toLowerCase().includes("איפור") &&
+            !api.serviceEn?.toLowerCase().includes("makeup"),
+        );
+        setItems(filtered.map((api) => adaptTestimonial(api, locale)));
+      })
       .catch(() => {
         /* keep fallback */
       });
@@ -88,6 +95,7 @@ export function TestimonialsSection() {
       title={t.testimonialsTitle}
       subtitle={t.testimonialsSubtitle}
       bg="cream"
+      className="[&>h2]:text-[#4A0D1E] [&>p]:text-[#7B3D45]"
     >
       <motion.div
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
@@ -104,7 +112,7 @@ export function TestimonialsSection() {
       >
         {items.map((item) => (
           <motion.div key={item.id} variants={cardVariants}>
-            <Card className="p-6 md:p-8 flex flex-col h-full">
+            <Card className="p-6 md:p-8 flex flex-col h-full border-[#E9DDD7]">
               {/* Avatar + name */}
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-12 h-12 rounded-full bg-rose-200 flex items-center justify-center text-rose-700 font-heading font-semibold text-lg shrink-0">
@@ -119,7 +127,7 @@ export function TestimonialsSection() {
                   )}
                 </div>
                 <div>
-                  <p className="font-body font-medium text-charcoal-800">
+                  <p className="font-body font-medium text-[#7B3D45]">
                     {item.name}
                   </p>
                   <Badge variant="default">{item.service}</Badge>
@@ -128,7 +136,7 @@ export function TestimonialsSection() {
 
               <StarRating count={item.rating} />
 
-              <p className="font-body text-sm text-charcoal-600 leading-relaxed mt-4 flex-1 italic">
+              <p className="font-body text-sm text-[#7B3D45] leading-relaxed mt-4 flex-1 italic">
                 "{item.text}"
               </p>
             </Card>
