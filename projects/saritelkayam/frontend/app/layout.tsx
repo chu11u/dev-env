@@ -45,6 +45,11 @@ export const metadata: Metadata = {
     description:
       "קליניקה לטיפולי עור ואסתטיקה מתקדמת בבאר יעקב — טיפולי פלזמה ליפטינג, קילוף וחידוש, צלקות פוסט אקנה וטיפולי עור מותאמים אישית.",
   },
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/brand/v3/feather-favicon.png",
+    apple: "/brand/v3/feather-favicon.png",
+  },
 };
 
 export default function RootLayout({
@@ -64,7 +69,12 @@ export default function RootLayout({
         </a>
         <LocaleWrapper>
           <Header />
-          <main id="main-content" className="min-h-screen" role="main">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-h-screen focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A0D1E]"
+            role="main"
+          >
             {children}
           </main>
           <Footer />
