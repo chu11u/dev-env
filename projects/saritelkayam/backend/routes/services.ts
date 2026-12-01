@@ -3,6 +3,11 @@ import db from "../lib/db";
 
 const router = Router();
 
+const stripPrice = <T extends { price?: unknown }>({
+  price: _price,
+  ...rest
+}: T) => rest;
+
 // ─── Public Routes ───────────────────────────────────────
 
 // GET /api/services — List all services
@@ -12,7 +17,7 @@ router.get("/services", async (_req: Request, res: Response) => {
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
     // Strip price from public responses
-    const sanitizedServices = services.map(({ price, ...rest }) => rest);
+    const sanitizedServices = services.map(stripPrice);
     res.json(sanitizedServices);
   } catch (error) {
     console.error("GET /services error:", error);
@@ -30,7 +35,7 @@ router.get(
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       });
       // Strip price from public responses
-      const sanitizedServices = services.map(({ price, ...rest }) => rest);
+      const sanitizedServices = services.map(stripPrice);
       res.json(sanitizedServices);
     } catch (error) {
       console.error("GET /services/category/:category error:", error);
