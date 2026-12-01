@@ -9,65 +9,75 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { fetchProducts, adaptProduct } from "@/lib/api";
-import { getPublicSettings, shouldShowPrice } from "@/lib/admin-api";
-import type { Setting } from "@/lib/admin-api";
+import { fetchProducts, adaptProduct, getCategoryLabel } from "@/lib/api";
 
 interface ProductItem {
   id: string;
   name: string;
   category: string;
   description: string;
-  price: string;
+  size: string;
   image: string;
   badge: string | null;
+  rating: number;
 }
 
 const fallbackProducts: ProductItem[] = [
   {
     id: "1",
-    name: "Gentle Gel Cleanser",
+    name: "ג'ל ניקוי עדין",
     category: "Cleansers",
     description:
-      "A pH-balanced gel cleanser that removes impurities without stripping the skin's natural moisture barrier.",
-    price: "₪38",
+      "ג'ל ניקוי מאוזן לניקוי יסודי ועדין של עור הפנים מבלי לפגוע במחסום הלחות הטבעי.",
+    size: "150ml",
     image: "/assets/products/luxury-bottle.png",
-    badge: "Best Seller",
+    badge: "נמכר ביותר",
+    rating: 5,
   },
   {
     id: "2",
-    name: "Vitamin C Brightening Serum",
+    name: "סרום ויטמין C מבהיר",
     category: "Serums",
     description:
-      "A potent 15% Vitamin C serum that brightens, evens skin tone, and boosts collagen production.",
-    price: "₪65",
+      "סרום ויטמין C מרוכז להענקת מראה אחיד, זוהר ותמיכה בחידוש העור.",
+    size: "30ml",
     image: "/assets/products/serum-bottle.png",
-    badge: "Staff Pick",
+    badge: "מומלץ בקליניקה",
+    rating: 5,
   },
   {
     id: "3",
-    name: "Mineral Sunscreen SPF 50",
+    name: "קרם הגנה מינרלי SPF 50",
     category: "Sun Protection",
     description:
-      "A lightweight, non-comedogenic mineral sunscreen with SPF 50. Invisible on all skin tones.",
-    price: "₪42",
-    image: "/assets/products/luxury-bottle.png",
-    badge: "Essential",
+      "הגנה יומיומית רחבת טווח מפני קרינת שמש במרקם קליל ונעים לשימוש יומיומי.",
+    size: "50ml",
+    image: "/assets/products/sunscreen.png",
+    badge: null,
+    rating: 5,
   },
 ];
+
+function StarRating({ count }: { count: number }) {
+  return (
+    <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`}>
+      {[...Array(5)].map((_, i) => (
+        <Star
+          key={i}
+          size={14}
+          aria-hidden="true"
+          className={
+            i < count ? "fill-[#8A6A3C] text-[#8A6A3C]" : "text-[#E9DDD7]"
+          }
+        />
+      ))}
+    </div>
+  );
+}
 
 export function ProductsPreview() {
   const { t, locale } = useTranslation();
   const [products, setProducts] = useState<ProductItem[]>(fallbackProducts);
-  const [settings, setSettings] = useState<Setting[]>([]);
-
-  useEffect(() => {
-    getPublicSettings()
-      .then(setSettings)
-      .catch(() => {
-        /* use defaults */
-      });
-  }, []);
 
   useEffect(() => {
     fetchProducts(true)
@@ -88,51 +98,46 @@ export function ProductsPreview() {
     <Section title={t.productsTitle} subtitle={t.productsSubtitle} bg="cream">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {products.map((product) => (
-          <div key={product.id}>
-            <Card className="overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
-              {/* Image */}
-              <div className="relative h-48 bg-cream-100">
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                />
-                {product.badge && (
-                  <div className="absolute top-3 start-3">
-                    <Badge variant="accent">{product.badge}</Badge>
-                  </div>
-                )}
-              </div>
-
-              <div className="p-6 flex flex-col flex-1">
-                <h3 className="font-heading text-lg md:text-xl font-semibold text-charcoal-800 mb-2">
-                  {product.name}
-                </h3>
-
-                <p className="font-body text-sm text-charcoal-500 leading-relaxed mb-6 flex-1">
-                  {product.description}
-                </p>
-
-                <div className="flex items-center justify-between pt-4 border-t border-cream-200">
-                  {shouldShowPrice(settings, product.category) && (
-                    <span className="font-heading text-xl font-bold text-rose-400">
-                      {product.price}
-                    </span>
+            <div key={product.id}>
+              <Card className="overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
+                <div className="relative h-48 bg-[#E9DDD7]">
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    className="object-cover"
+                  />
+                  {product.badge && (
+                    <div className="absolute top-3 start-3">
+                      <Badge variant="accent">{product.badge}</Badge>
+                    </div>
                   )}
-                  <div className="flex gap-0.5">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        size={14}
-                        className="fill-gold-500 text-gold-500"
-                      />
-                    ))}
+                </div>
+
+                <div className="p-6 flex flex-col flex-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <Badge variant="neutral">
+                      {getCategoryLabel(product.category, locale)}
+                    </Badge>
+                    <span className="text-xs text-[#7B3D45]">
+                      <span dir="ltr">{product.size}</span>
+                    </span>
+                  </div>
+
+                  <h3 className="font-heading text-lg md:text-xl font-semibold text-[#4A0D1E] mb-2">
+                    {product.name}
+                  </h3>
+
+                  <p className="font-body text-sm text-[#7B3D45] leading-relaxed mb-6 flex-1">
+                    {product.description}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-[#E9DDD7]">
+                    <StarRating count={product.rating} />
                   </div>
                 </div>
-              </div>
-            </Card>
-          </div>
+              </Card>
+            </div>
         ))}
       </div>
 
