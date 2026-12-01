@@ -15,6 +15,8 @@ import { getPublicSettings } from "@/lib/admin-api";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const { t, locale } = useTranslation();
 
   // Fetch settings for dynamic contact info
@@ -61,9 +63,43 @@ export default function ContactPage() {
       });
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError(null);
+    setSending(true);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const payload = {
+      name: String(fd.get("name") ?? ""),
+      email: String(fd.get("email") ?? ""),
+      phone: String(fd.get("phone") ?? ""),
+      message: String(fd.get("message") ?? ""),
+      website: String(fd.get("website") ?? ""),
+    };
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        setSubmitError(
+          locale === "en"
+            ? "Could not send your message. Please try again."
+            : "לא ניתן לשלוח את ההודעה. נסי שוב.",
+        );
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setSubmitError(
+        locale === "en"
+          ? "Network error. Check your connection and try again."
+          : "שגיאת רשת. בדקי את החיבור ונסי שוב.",
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -106,13 +142,34 @@ export default function ContactPage() {
                     variant="outline"
                     size="sm"
                     className="mt-4"
-                    onClick={() => setSubmitted(false)}
+                    onClick={() => {
+                      setSubmitted(false);
+                      setSubmitError(null);
+                    }}
                   >
                     {t.contactSendAnother}
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                  <input
+                    type="text"
+                    name="website"
+                    id="contact-website"
+                    aria-label="Website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    className="sr-only"
+                    aria-hidden="true"
+                  />
+                  {submitError ? (
+                    <div
+                      role="alert"
+                      className="bg-[#E9DDD7] border border-[#4A0D1E] text-[#4A0D1E] rounded-xl px-4 py-3 font-body text-sm"
+                    >
+                      {submitError}
+                    </div>
+                  ) : null}
                   <Input
                     label={t.contactFullName}
                     name="name"
@@ -144,8 +201,13 @@ export default function ContactPage() {
                     variant="primary"
                     size="lg"
                     className="w-full sm:w-auto"
+                    disabled={sending}
                   >
-                    {t.contactSendMessage}
+                    {sending
+                      ? locale === "en"
+                        ? "Sending…"
+                        : "שולחת…"
+                      : t.contactSendMessage}
                   </Button>
                 </form>
               )}
