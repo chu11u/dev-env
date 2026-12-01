@@ -80,7 +80,7 @@ export function Header() {
                 type="button"
                 onClick={() => setLocale(locale === "he" ? "en" : "he")}
                 className="font-body text-sm text-[#4A0D1E] hover:text-[#7B3D45] p-3 border border-[#E9DDD7] rounded-full px-3 py-1 focus-visible:ring-2 focus-visible:ring-[#7B3D45] focus-visible:ring-offset-2"
-                aria-label={locale === "he" ? "החלף לאנגלית" : "Switch to Hebrew"}
+                aria-label={locale === "he" ? "English — החלף לאנגלית" : "עברית — Switch to Hebrew"}
               >
                 {locale === "he" ? "English" : "עברית"}
               </button>
@@ -114,7 +114,7 @@ export function Header() {
                   </li>
                 ))}
                 <li role="menuitem">
-                  <button type="button" onClick={() => setLocale(locale === "he" ? "en" : "he")} className="block py-3 px-4 font-body text-sm text-[#4A0D1E] min-h-[44px]" aria-label={locale === "he" ? "החלף לאנגלית" : "Switch to Hebrew"}>
+                  <button type="button" onClick={() => setLocale(locale === "he" ? "en" : "he")} className="block py-3 px-4 font-body text-sm text-[#4A0D1E] min-h-[44px]" aria-label={locale === "he" ? "English — החלף לאנגלית" : "עברית — Switch to Hebrew"}>
                     {locale === "he" ? "English" : "עברית"}
                   </button>
                 </li>
