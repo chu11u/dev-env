@@ -153,12 +153,14 @@ export default function ContactPage() {
 
                   <form onSubmit={handleSubmit} className="space-y-5">
                     <Input
+                      id="contact-name"
                       label={t.contactFullName}
                       name="name"
                       placeholder={t.contactFullNamePlaceholder}
                       required
                     />
                     <Input
+                      id="contact-email"
                       label={t.contactEmail}
                       name="email"
                       type="email"
@@ -166,12 +168,14 @@ export default function ContactPage() {
                       required
                     />
                     <Input
+                      id="contact-phone"
                       label={t.contactPhone}
                       name="phone"
                       type="tel"
                       placeholder={t.contactPhonePlaceholder}
                     />
                     <Textarea
+                      id="contact-message"
                       label={t.contactMessage}
                       name="message"
                       placeholder={t.contactMessagePlaceholder}

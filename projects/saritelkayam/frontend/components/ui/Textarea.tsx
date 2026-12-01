@@ -16,15 +16,18 @@ export function Textarea({
   required = false,
   className = '',
   rows = 4,
+  id,
   ...rest
 }: TextareaProps) {
+  const inputId = id ?? name;
   return (
-     <label className="flex flex-col gap-1.5">
+     <label htmlFor={inputId} className="flex flex-col gap-1.5">
        <span className="text-sm font-medium text-charcoal-700">
          {label}
          {required && <span className="text-rose-400 ml-1">*</span>}
        </span>
        <textarea
+         id={inputId}
          name={name}
          placeholder={placeholder}
          required={required}

@@ -16,15 +16,18 @@ export function Input({
   name,
   required = false,
   className = '',
+  id,
   ...rest
 }: InputProps) {
+  const inputId = id ?? name;
   return (
-     <label className="flex flex-col gap-1.5">
+     <label htmlFor={inputId} className="flex flex-col gap-1.5">
        <span className="text-sm font-medium text-charcoal-700">
          {label}
          {required && <span className="text-rose-400 ml-1">*</span>}
        </span>
        <input
+         id={inputId}
          type={type}
          name={name}
          placeholder={placeholder}
