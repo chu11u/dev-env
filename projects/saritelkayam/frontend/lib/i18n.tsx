@@ -34,12 +34,12 @@ const he = {
   heroBadge: "קוסמטיקאית מקצועית",
   heroTitle: "יופי שמדגיש את הברק הטבעי שלך",
   heroSubtitle:
-    "טיפולי עור מותאמים אישית, איפור מקצועי וטיפולי יופי — כי את מגיעה להיראות ולהרגיש יוצא דופן",
+    "טיפולי עור מתקדמים, אבחון אישי ותהליכי שיקום וחידוש מותאמים לעור שלך בקליניקה של שרית אלקיים",
   heroCta: "תאמי תור",
   heroViewServices: "צפי בטיפולים",
 
   // ── Services Preview
-  servicesTitle: "טיפולים בולטים",
+  servicesTitle: "הטיפולים בקליניקה",
   servicesSubtitle:
     "הכירי את הטיפולים שישדרגו את העור שלך ויגבירו את הביטחון העצמי שלך",
   servicesLearnMore: "מידע נוסף",
@@ -55,9 +55,9 @@ const he = {
   servicesSkinAnalysis: "אבחון עור וייעוץ",
   servicesSkinAnalysisDesc:
     "הערכת עור מקיפה באמצעות טכנולוגיה מתקדמת לזיהוי הצרכים הייחודיים שלך ויצירת תוכנית טיפול מותאמת אישית",
-  servicesBridalMakeup: "איפור חתונה",
+  servicesBridalMakeup: "פלזמה ליפטינג",
   servicesBridalMakeupDesc:
-    "איפור מושלם ועמיד ליום המיוחד שלך. כולל מפגש הכנה ויישום ביום החתונה",
+    "טיפול בעט פלזמה באזורי קמטים בפנים, בהתאמה אישית אחרי אבחון",
   servicesBookThis: "תאמי טיפול זה",
 
   // ── Testimonials
@@ -90,7 +90,7 @@ const he = {
   servicesCategoryFacials: "פילינגים",
   servicesCategorySkinAnalysis: "אבחון עור",
   servicesCategoryBodyTreatments: "טיפולי גוף",
-  servicesCategoryMakeup: "איפור",
+  servicesCategoryMakeup: "טיפולי עור",
 
   // ── Contact
   contactBadge: "צרי קשר",
@@ -105,15 +105,15 @@ const he = {
   contactEmail: "אימייל",
   contactEmailPlaceholder: "your@email.com",
   contactPhone: "טלפון",
-  contactPhonePlaceholder: "050-000-0000",
+  contactPhonePlaceholder: "050-511-5552",
   contactMessage: "הודעה",
   contactMessagePlaceholder:
     "ספרי לנו על מטרות העור שלך, הטיפול שמעניין אותך, או שאלות...",
   contactSendMessage: "שלחי הודעה",
   contactStudioTitle: "מידע על הסטודיו",
   contactLocation: "מיקום",
-  contactLocationDetail: "תל אביב, ישראל",
-  contactLocationNote: "(כתובת מדויקת תישלח עם התיאום)",
+  contactLocationDetail: "טופז 4, באר יעקב",
+  contactLocationNote: "",
   contactEmailLabel: "אימייל",
   contactPhoneLabel: "טלפון",
   contactFollowUs: "עקבו אחרינו",
@@ -228,7 +228,7 @@ const en = {
   heroBadge: "Professional Cosmetician",
   heroTitle: "Beauty That Enhances Your Natural Glow",
   heroSubtitle:
-    "Personalized skincare, makeup artistry, and beauty treatments crafted by Sarit Elkayam — because you deserve to look and feel extraordinary.",
+    "Advanced skincare, personal skin diagnosis, and tailored renewal treatments at Sarit Elkayam's clinic.",
   heroCta: "Book Your Appointment",
   heroViewServices: "View Services",
 
@@ -249,9 +249,9 @@ const en = {
   servicesSkinAnalysis: "Skin Analysis & Consultation",
   servicesSkinAnalysisDesc:
     "Comprehensive skin assessment using advanced technology to identify your unique needs and create a personalized treatment plan.",
-  servicesBridalMakeup: "Bridal Makeup",
+  servicesBridalMakeup: "Plasma Lifting",
   servicesBridalMakeupDesc:
-    "Flawless, long-lasting makeup artistry for your special day. Includes trial session and day-of application.",
+    "Plasma pen treatment for facial wrinkle areas, tailored after personal diagnosis",
   servicesBookThis: "Book This Service",
 
   // ── Testimonials
@@ -285,7 +285,7 @@ const en = {
   servicesCategoryFacials: "Facials",
   servicesCategorySkinAnalysis: "Skin Analysis",
   servicesCategoryBodyTreatments: "Body Treatments",
-  servicesCategoryMakeup: "Makeup",
+  servicesCategoryMakeup: "Skin Treatments",
 
   // ── Contact
   contactBadge: "Get in Touch",
@@ -302,15 +302,15 @@ const en = {
   contactEmail: "Email",
   contactEmailPlaceholder: "your@email.com",
   contactPhone: "Phone",
-  contactPhonePlaceholder: "+972-50-000-0000",
+  contactPhonePlaceholder: "+972-50-511-5552",
   contactMessage: "Message",
   contactMessagePlaceholder:
     "Tell us about your skin goals, the service you're interested in, or any questions...",
   contactSendMessage: "Send Message",
   contactStudioTitle: "Studio Information",
   contactLocation: "Location",
-  contactLocationDetail: "Tel Aviv, Israel",
-  contactLocationNote: "(Exact address shared upon booking)",
+  contactLocationDetail: "Topaz 4, Beer Yaakov",
+  contactLocationNote: "",
   contactEmailLabel: "Email",
   contactPhoneLabel: "Phone",
   contactFollowUs: "Follow Us",
