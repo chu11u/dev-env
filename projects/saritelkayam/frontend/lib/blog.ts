@@ -137,8 +137,11 @@ export function getBlogSlugs(): string[] {
 }
 
 function getBlogPostBySlugFromMarkdown(slug: string): BlogPost | null {
-  const mdPath = path.join(CONTENT_DIR, `${slug}.md`);
-  const mdxPath = path.join(CONTENT_DIR, `${slug}.mdx`);
+  const safeSlug = path.basename(slug);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(safeSlug)) return null;
+
+  const mdPath = path.join(CONTENT_DIR, `${safeSlug}.md`);
+  const mdxPath = path.join(CONTENT_DIR, `${safeSlug}.mdx`);
 
   const filePath = fs.existsSync(mdPath) ? mdPath : mdxPath;
   if (!fs.existsSync(filePath)) return null;
@@ -149,7 +152,7 @@ function getBlogPostBySlugFromMarkdown(slug: string): BlogPost | null {
     /^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/,
   );
 
-  let title = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  let title = safeSlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   let excerpt = "";
   let date = new Date().toISOString().split("T")[0];
   let category = "";

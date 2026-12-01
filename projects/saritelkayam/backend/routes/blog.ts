@@ -7,6 +7,12 @@ const router = Router();
 
 const HOMEPAGE_POST_LIMIT = 3;
 
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function isValidSlug(slug: string): boolean {
+  return SLUG_REGEX.test(slug);
+}
+
 /**
  * Keep homepage slots in sync with the latest published posts.
  * Marks the N most recent PUBLISHED posts as showOnHomepage=true; clears the rest.
@@ -68,7 +74,7 @@ router.get("/blog/posts/featured", async (_req: Request, res: Response) => {
       where: { status: "PUBLISHED", showOnHomepage: true },
       orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
       take: HOMEPAGE_POST_LIMIT,
-      include: { authors: true },
+      include: { authors: { select: { id: true, name: true } } },
     });
 
     // Fallback if nothing flagged yet: latest published
@@ -77,7 +83,7 @@ router.get("/blog/posts/featured", async (_req: Request, res: Response) => {
         where: { status: "PUBLISHED" },
         orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
         take: HOMEPAGE_POST_LIMIT,
-        include: { authors: true },
+        include: { authors: { select: { id: true, name: true } } },
       });
     }
 
@@ -94,7 +100,7 @@ router.get("/blog/posts", async (_req: Request, res: Response) => {
     const posts = await db.post.findMany({
       where: { status: "PUBLISHED" },
       orderBy: { publishedAt: "desc" },
-      include: { authors: true },
+      include: { authors: { select: { id: true, name: true } } },
     });
     res.json(posts);
   } catch (error) {
@@ -108,7 +114,7 @@ router.get("/blog/posts/:slug", async (req: Request, res: Response) => {
   try {
     const post = await db.post.findUnique({
       where: { slug: String(req.params.slug) },
-      include: { authors: true },
+      include: { authors: { select: { id: true, name: true } } },
     });
     if (!post) {
       return res.status(404).json({ error: "Post not found" });
@@ -188,6 +194,10 @@ router.post("/admin/blog/posts", async (req: Request, res: Response) => {
       authorNames,
     } = req.body;
 
+    if (!slug || !isValidSlug(slug)) {
+      return res.status(400).json({ error: "Invalid slug" });
+    }
+
     // Find or create authors
     const authors: any[] = [];
     if (authorNames && authorNames.length > 0) {
@@ -253,6 +263,10 @@ router.put("/admin/blog/posts/:id", async (req: Request, res: Response) => {
     const existing = await db.post.findUnique({ where: { id: postId } });
     if (!existing) {
       return res.status(404).json({ error: "Post not found" });
+    }
+
+    if (body.slug !== undefined && !isValidSlug(String(body.slug))) {
+      return res.status(400).json({ error: "Invalid slug" });
     }
 
     const data: Record<string, unknown> = {};
@@ -365,15 +379,7 @@ router.delete("/admin/blog/posts/:id", async (req: Request, res: Response) => {
     }
 
     // Delete markdown file
-    const filePath = path.join(
-      process.cwd(),
-      "..",
-      "frontend",
-      "public",
-      "content",
-      "posts",
-      `${existing.slug}.md`,
-    );
+    const filePath = path.join(CONTENT_DIR, `${path.basename(existing.slug)}.md`);
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
@@ -417,7 +423,7 @@ ${post.content}`;
     fs.mkdirSync(CONTENT_DIR, { recursive: true });
   }
 
-  const filePath = path.join(CONTENT_DIR, `${post.slug}.md`);
+  const filePath = path.join(CONTENT_DIR, `${path.basename(post.slug)}.md`);
   fs.writeFileSync(filePath, frontmatter, "utf-8");
   console.log(`Markdown written: ${filePath}`);
 }
