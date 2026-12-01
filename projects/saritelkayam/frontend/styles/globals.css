@@ -16,7 +16,9 @@
     }
 
     body {
-        @apply font-body text-charcoal-600 bg-cream-50 antialiased;
+        @apply font-body antialiased;
+        background-color: #F8F4F0;
+        color: #7B3D45;
     }
 
     ::selection {
@@ -24,28 +26,92 @@
     }
 
     h1,
+    h2,
+    h3,
+    h4,
+    .text-h1,
+    .text-h2,
+    .text-h3,
+    .text-h4 {
+        color: #4A0D1E;
+    }
+
+    h1,
     .text-h1 {
-        @apply font-heading text-4xl md:text-5xl font-bold text-charcoal-800 leading-tight;
+        @apply font-heading text-4xl md:text-5xl font-bold leading-tight;
     }
 
     h2,
     .text-h2 {
-        @apply font-heading text-3xl md:text-4xl font-semibold text-charcoal-800 leading-tight;
+        @apply font-heading text-3xl md:text-4xl font-semibold leading-tight;
     }
 
     h3,
     .text-h3 {
-        @apply font-heading text-2xl md:text-3xl font-semibold text-charcoal-800 leading-snug;
+        @apply font-heading text-2xl md:text-3xl font-semibold leading-snug;
     }
 
     h4,
     .text-h4 {
-        @apply font-heading text-xl md:text-2xl font-medium text-charcoal-800 leading-snug;
+        @apply font-heading text-xl md:text-2xl font-medium leading-snug;
     }
 
     p {
         @apply font-body text-base leading-relaxed;
     }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid #4A0D1E;
+        outline-offset: 2px;
+    }
+
+    .skip-to-content {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .skip-to-content:focus {
+        position: fixed;
+        top: 0.5rem;
+        right: 0.5rem;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        z-index: 100;
+        background-color: #4A0D1E;
+        color: #FFFFFF;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        text-decoration: none;
+    }
+}
+
+html.a11y-text-lg {
+    font-size: 112.5%;
+}
+
+html.a11y-text-xl {
+    font-size: 125%;
+}
+
+html.a11y-high-contrast body {
+    background-color: #FFFFFF !important;
+    color: #1A050B !important;
+}
+
+html.a11y-highlight-links a {
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+    outline: 1px dashed #4A0D1E;
 }
 
 @layer components {
