@@ -10,7 +10,12 @@ import { SectionDivider } from "@/components/common/SectionDivider";
 import { Button } from "@/components/ui/Button";
 import { Star, ShoppingBag, Heart } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { fetchProducts, adaptProduct, getCategoryLabel } from "@/lib/api";
+import {
+  fetchProducts,
+  adaptProduct,
+  getCategoryLabel,
+  getBadgeLabel,
+} from "@/lib/api";
 
 interface Product {
   id: string;
@@ -76,8 +81,17 @@ function StarRating({ count }: { count: number }) {
   );
 }
 
-function ProductCard({ product, t }: { product: Product; t: any }) {
-  const displayCategory = getCategoryLabel(product.category, t.locale || "en");
+function ProductCard({
+  product,
+  t,
+  locale,
+}: {
+  product: Product;
+  t: any;
+  locale: string;
+}) {
+  const displayCategory = getCategoryLabel(product.category, locale);
+  const displayBadge = getBadgeLabel(product.badge, locale);
 
   return (
     <Card className="overflow-hidden group">
@@ -89,9 +103,9 @@ function ProductCard({ product, t }: { product: Product; t: any }) {
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        {product.badge && (
+        {displayBadge && (
           <div className="absolute top-3 start-3">
-            <Badge variant="accent">{product.badge}</Badge>
+            <Badge variant="accent">{displayBadge}</Badge>
           </div>
         )}
         {/* Wishlist */}
@@ -234,7 +248,12 @@ export default function ShopPage() {
         <Section bg="cream">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} t={t} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                t={t}
+                locale={locale}
+              />
             ))}
           </div>
         </Section>

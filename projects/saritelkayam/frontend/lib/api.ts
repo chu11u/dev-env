@@ -200,6 +200,23 @@ export function getCategoryLabel(category: string, locale: string): string {
     : category;
 }
 
+/** Product badge display names per locale */
+export const PRODUCT_BADGE_LABELS: Record<string, string> = {
+  "Best Seller": "נמכר ביותר",
+  "Staff Pick": "מומלץ בקליניקה",
+  Essential: "חיוני",
+};
+
+/** Display a product badge in the current locale */
+export function getBadgeLabel(
+  badge: string | null,
+  locale: string,
+): string | null {
+  if (!badge) return null;
+  if (locale !== "he") return badge;
+  return PRODUCT_BADGE_LABELS[badge] || badge;
+}
+
 /** Service category icon + display name per locale */
 export const SERVICE_CATEGORY_META: Record<
   string,
