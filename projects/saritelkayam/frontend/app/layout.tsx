@@ -4,6 +4,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import LocaleWrapper from "@/components/layout/LocaleProvider";
 import Analytics from "@/components/common/Analytics";
+import AccessibilityMenu from "@/components/common/AccessibilityMenu";
 import "@/styles/globals.css";
 
 const assistant = Assistant({
@@ -67,6 +68,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <AccessibilityMenu />
         </LocaleWrapper>
         <Analytics />
       </body>
