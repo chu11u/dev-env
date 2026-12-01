@@ -16,15 +16,12 @@ import {
   getCategoryLabel,
   PRODUCT_CATEGORY_LABELS,
 } from "@/lib/api";
-import { getPublicSettings, shouldShowPrice } from "@/lib/admin-api";
-import type { Setting } from "@/lib/admin-api";
 
 interface Product {
   id: string;
   name: string;
   category: string;
   description: string;
-  price: string;
   size: string;
   image: string;
   badge: string | null;
@@ -34,35 +31,32 @@ interface Product {
 const fallbackProducts: Product[] = [
   {
     id: "1",
-    name: "Gentle Gel Cleanser",
+    name: "ג'ל ניקוי עדין",
     category: "Cleansers",
     description:
-      "A pH-balanced gel cleanser that removes impurities without stripping the skin's natural moisture barrier. Perfect for all skin types.",
-    price: "₪38",
+      "ג'ל ניקוי מאוזן לניקוי יסודי ועדין של עור הפנים מבלי לפגוע במחסום הלחות הטבעי. מתאים לכל סוגי העור.",
     size: "150ml",
     image: "/assets/products/luxury-bottle.png",
-    badge: "Best Seller",
+    badge: "נמכר ביותר",
     rating: 5,
   },
   {
     id: "2",
-    name: "Vitamin C Brightening Serum",
+    name: "סרום ויטמין C מבהיר",
     category: "Serums",
     description:
-      "A potent 15% Vitamin C serum that brightens, evens skin tone, and boosts collagen production. Visible results in just 2 weeks.",
-    price: "₪65",
+      "סרום ויטמין C מרוכז להענקת מראה אחיד, זוהר ותמיכה בחידוש העור. תוצאות נראות לעין תוך שבועיים.",
     size: "30ml",
     image: "/assets/products/serum-bottle.png",
-    badge: "Staff Pick",
+    badge: "מומלץ בקליניקה",
     rating: 5,
   },
   {
     id: "3",
-    name: "Hydrating Day Cream",
+    name: "קרם לחות יומיומי",
     category: "Moisturizers",
     description:
-      "Rich yet lightweight day cream with hyaluronic acid and ceramides. Provides 24-hour hydration and strengthens the skin barrier.",
-    price: "₪52",
+      "קרם לחות עשיר אך קליל עם חומצה היאלורונית וסרמידים. מספק לחות למשך 24 שעות ומחזק את מחסום העור.",
     size: "50ml",
     image: "/assets/products/cream-jar.png",
     badge: null,
@@ -72,13 +66,14 @@ const fallbackProducts: Product[] = [
 
 function StarRating({ count }: { count: number }) {
   return (
-    <div className="flex gap-0.5" aria-label={`${count} out of 5 stars`}>
+    <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`}>
       {[...Array(5)].map((_, i) => (
         <Star
           key={i}
           size={14}
+          aria-hidden="true"
           className={
-            i < count ? "fill-gold-500 text-gold-500" : "text-cream-300"
+            i < count ? "fill-[#8A6A3C] text-[#8A6A3C]" : "text-[#E9DDD7]"
           }
         />
       ))}
@@ -89,18 +84,16 @@ function StarRating({ count }: { count: number }) {
 function ProductCard({
   product,
   t,
-  showPrice,
 }: {
   product: Product;
   t: any;
-  showPrice: boolean;
 }) {
   const displayCategory = getCategoryLabel(product.category, t.locale || "en");
 
   return (
     <Card className="overflow-hidden group">
       {/* Image */}
-      <div className="relative h-56 bg-cream-100 overflow-hidden">
+      <div className="relative h-56 bg-[#E9DDD7] overflow-hidden">
         <Image
           src={product.image}
           alt={product.name}
@@ -115,9 +108,10 @@ function ProductCard({
         {/* Wishlist */}
         <button
           className="absolute top-3 end-3 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center hover:bg-white transition-colors"
-          aria-label="Add to wishlist"
+          aria-label="הוסף לרשימת המשאלות"
+          type="button"
         >
-          <Heart size={16} className="text-rose-400" />
+          <Heart size={16} className="text-[#4A0D1E]" aria-hidden="true" />
         </button>
       </div>
 
@@ -125,23 +119,20 @@ function ProductCard({
       <div className="p-5">
         <div className="flex items-center justify-between mb-2">
           <Badge variant="neutral">{displayCategory}</Badge>
-          <span className="text-xs text-charcoal-400">{product.size}</span>
+          <span className="text-xs text-[#7B3D45]">
+            <span dir="ltr">{product.size}</span>
+          </span>
         </div>
 
-        <h3 className="font-heading text-lg font-semibold text-charcoal-800 mb-2">
+        <h3 className="font-heading text-lg font-semibold text-[#4A0D1E] mb-2">
           {product.name}
         </h3>
 
-        <p className="font-body text-sm text-charcoal-500 leading-relaxed mb-3">
+        <p className="font-body text-sm text-[#7B3D45] leading-relaxed mb-3">
           {product.description}
         </p>
 
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-cream-200">
-          {showPrice && (
-            <span className="font-heading text-xl font-bold text-rose-400">
-              {product.price}
-            </span>
-          )}
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-[#E9DDD7]">
           <StarRating count={product.rating} />
         </div>
 
@@ -152,7 +143,7 @@ function ProductCard({
             href="/contact"
             className="w-full"
           >
-            <ShoppingBag size={14} className="ms-2" />
+            <ShoppingBag size={14} className="ms-2" aria-hidden="true" />
             {t.shopAskAbout}
           </Button>
         </div>
@@ -165,15 +156,6 @@ export default function ShopPage() {
   const { t, locale } = useTranslation();
   const [products, setProducts] = useState<Product[]>(fallbackProducts);
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [settings, setSettings] = useState<Setting[]>([]);
-
-  useEffect(() => {
-    getPublicSettings()
-      .then(setSettings)
-      .catch(() => {
-        /* use defaults */
-      });
-  }, []);
 
   useEffect(() => {
     fetchProducts(false)
@@ -212,15 +194,15 @@ export default function ShopPage() {
     <>
       {/* Page header */}
       <FadeInSection>
-        <section className="bg-cream-100 py-8 md:py-16 lg:py-20">
+        <section className="bg-[#F8F4F0] py-8 md:py-16 lg:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
               <Badge variant="accent">{t.shopBadge}</Badge>
-              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-charcoal-800 mt-4 mb-4">
+              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-bold text-[#4A0D1E] mt-4 mb-4">
                 {t.shopTitle}
               </h1>
               <SectionDivider className="mb-4" />
-              <p className="font-body text-charcoal-500">{t.shopSubtitle}</p>
+              <p className="font-body text-[#7B3D45]">{t.shopSubtitle}</p>
             </div>
           </div>
         </section>
@@ -246,10 +228,11 @@ export default function ShopPage() {
                           : cat,
                       )
                     }
+                    aria-pressed={isActive}
                     className={`px-4 py-2 rounded-full text-sm font-body transition-colors ${
                       isActive
-                        ? "bg-rose-400 text-white"
-                        : "bg-cream-100 text-charcoal-600 hover:bg-rose-100 hover:text-rose-600"
+                        ? "bg-[#4A0D1E] text-white"
+                        : "bg-[#E9DDD7] text-[#7B3D45] hover:bg-[#E9DDD7] hover:text-[#4A0D1E]"
                     }`}
                   >
                     {cat}
@@ -270,7 +253,6 @@ export default function ShopPage() {
                 key={product.id}
                 product={product}
                 t={t}
-                showPrice={shouldShowPrice(settings, product.category)}
               />
             ))}
           </div>
@@ -281,7 +263,7 @@ export default function ShopPage() {
       <FadeInSection>
         <section className="bg-white py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <p className="font-body text-lg text-charcoal-600 mb-6">
+            <p className="font-body text-lg text-[#7B3D45] mb-6">
               {t.shopConsultation}
             </p>
             <div className="flex flex-wrap justify-center gap-4">
