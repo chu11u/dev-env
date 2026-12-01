@@ -47,7 +47,7 @@ const fallbackItems: Pick<
 
 function StarRating({ count }: { count: number }) {
   return (
-    <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`}>
+    <div className="flex gap-0.5" aria-label={`דירוג ${count} מתוך 5 כוכבים`} role="img">
       {[...Array(5)].map((_, i) => (
         <Star
           key={i}
