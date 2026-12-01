@@ -1,9 +1,9 @@
 import express from "express";
 import cors from "cors";
 import fs from "fs";
-import path from "path";
+import cookieParser from "cookie-parser";
 import blogRoutes from "./routes/blog";
-import authRoutes from "./routes/auth";
+import authRoutes, { requireAuth } from "./routes/auth";
 import testimonialsRoutes from "./routes/testimonials";
 import productsRoutes from "./routes/products";
 import servicesRoutes from "./routes/services";
@@ -12,6 +12,8 @@ import uploadRoutes from "./routes/upload";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+app.disable("x-powered-by");
 
 // CORS — allow frontend during dev and production
 app.use(
@@ -27,6 +29,7 @@ app.use(
 );
 
 app.use(express.json());
+app.use(cookieParser());
 
 // Ensure uploads directory exists
 const UPLOAD_DIR = "/app/uploads";
@@ -37,9 +40,13 @@ if (!fs.existsSync(UPLOAD_DIR)) {
 // Serve uploaded images as static files
 app.use("/uploads", express.static(UPLOAD_DIR));
 
+// Protect admin and upload APIs before route handlers run
+app.use("/api/admin", requireAuth);
+app.use("/api/upload", requireAuth);
+
 // API routes — single mount point
-app.use("/api", blogRoutes);
 app.use("/api", authRoutes);
+app.use("/api", blogRoutes);
 app.use("/api", testimonialsRoutes);
 app.use("/api", productsRoutes);
 app.use("/api", servicesRoutes);

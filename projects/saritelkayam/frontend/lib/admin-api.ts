@@ -126,8 +126,15 @@ export interface UpdateSettingData {
 
 // ─── Helper: fetch with error handling ──────────────────────
 
+function isAdminApiPath(path: string): boolean {
+  return path.startsWith("/api/admin") || path.startsWith("/api/upload");
+}
+
 async function apiFetch(path: string, options?: RequestInit): Promise<any> {
-  const res = await fetch(path, options);
+  const res = await fetch(path, {
+    ...options,
+    ...(isAdminApiPath(path) ? { credentials: "include" as RequestCredentials } : {}),
+  });
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: "Request failed" }));
     throw new Error(error.error || `Request failed with status ${res.status}`);
