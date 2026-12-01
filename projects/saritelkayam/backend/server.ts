@@ -34,7 +34,18 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-// Serve uploaded images as static files
+// Serve uploaded images with security headers
+app.use("/uploads", (req, res, next) => {
+  // Set security headers for all /uploads responses
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Disposition", "inline");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'none'; sandbox"
+  );
+  next();
+});
+
 app.use("/uploads", express.static(UPLOAD_DIR));
 
 // API routes — single mount point
