@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
-import { fetchProducts, adaptProduct, getCategoryLabel } from "@/lib/api";
+import {
+  fetchProducts,
+  adaptProduct,
+  getCategoryLabel,
+  getBadgeLabel,
+} from "@/lib/api";
 
 interface ProductItem {
   id: string;
@@ -97,7 +102,9 @@ export function ProductsPreview() {
   return (
     <Section title={t.productsTitle} subtitle={t.productsSubtitle} bg="cream">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {products.map((product) => (
+        {products.map((product) => {
+          const displayBadge = getBadgeLabel(product.badge, locale);
+          return (
             <div key={product.id}>
               <Card className="overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
                 <div className="relative h-48 bg-[#E9DDD7]">
@@ -107,9 +114,9 @@ export function ProductsPreview() {
                     fill
                     className="object-cover"
                   />
-                  {product.badge && (
+                  {displayBadge && (
                     <div className="absolute top-3 start-3">
-                      <Badge variant="accent">{product.badge}</Badge>
+                      <Badge variant="accent">{displayBadge}</Badge>
                     </div>
                   )}
                 </div>
@@ -138,7 +145,8 @@ export function ProductsPreview() {
                 </div>
               </Card>
             </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="text-center mt-10">
