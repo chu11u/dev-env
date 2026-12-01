@@ -57,7 +57,7 @@ export function Footer() {
             <a
               href="https://wa.me/972505115552"
               className="inline-block hover:text-[#B28B65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm"
-              aria-label="וואטסאפ — שרית אלקיים"
+              aria-label="וואטסאפ 050-511-5552 — שרית אלקיים"
             >
               <span dir="ltr">050-511-5552</span>
             </a>
@@ -69,6 +69,7 @@ export function Footer() {
           </p>
           <div
             className="flex items-center gap-6"
+            role="group"
             aria-label={
               locale === "he" ? "קישורי מדיה חברתית" : "Social media links"
             }
@@ -91,7 +92,7 @@ export function Footer() {
             >
               <Facebook size={20} aria-hidden="true" />
             </a>
-            <a href="https://wa.me/972505115552" target="_blank" rel="noopener noreferrer" className="text-[#F8F4F0] hover:text-[#B28B65] transition-colors focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm p-1 text-sm font-semibold" aria-label="וואטסאפ — שרית אלקיים"><span dir="ltr" aria-hidden="true">WhatsApp</span></a>
+            <a href="https://wa.me/972505115552" target="_blank" rel="noopener noreferrer" className="text-[#F8F4F0] hover:text-[#B28B65] transition-colors focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm p-1 text-sm font-semibold" aria-label="WhatsApp — וואטסאפ שרית אלקיים"><span dir="ltr">WhatsApp</span></a>
           </div>
           <p className="text-xs text-[#F8F4F0]/80 pt-4 border-t border-[#B28B65] w-full text-center">
             {new Date().getFullYear()} {t.siteNameFull}. {t.copyright}
