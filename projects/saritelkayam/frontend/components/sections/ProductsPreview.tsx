@@ -97,12 +97,9 @@ export function ProductsPreview() {
   return (
     <Section title={t.productsTitle} subtitle={t.productsSubtitle} bg="cream">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {products.map((product) => {
-          const displayCategory = getCategoryLabel(product.category, locale);
-          return (
+        {products.map((product) => (
             <div key={product.id}>
               <Card className="overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-200 ease-[0.4,0,0.2,1]">
-                {/* Image */}
                 <div className="relative h-48 bg-[#E9DDD7]">
                   <Image
                     src={product.image}
@@ -119,7 +116,9 @@ export function ProductsPreview() {
 
                 <div className="p-6 flex flex-col flex-1">
                   <div className="flex items-center justify-between mb-2">
-                    <Badge variant="neutral">{displayCategory}</Badge>
+                    <Badge variant="neutral">
+                      {getCategoryLabel(product.category, locale)}
+                    </Badge>
                     <span className="text-xs text-[#7B3D45]">
                       <span dir="ltr">{product.size}</span>
                     </span>
@@ -139,8 +138,7 @@ export function ProductsPreview() {
                 </div>
               </Card>
             </div>
-          );
-        })}
+        ))}
       </div>
 
       <div className="text-center mt-10">
