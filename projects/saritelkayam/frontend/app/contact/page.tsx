@@ -19,8 +19,8 @@ export default function ContactPage() {
 
   // Fetch settings for dynamic contact info
   const [email, setEmail] = useState("hello@saritelkayam.com");
-  const [phone, setPhone] = useState("+972-50-000-0000");
-  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("050-511-5552");
+  const [address, setAddress] = useState("טופז 4, באר יעקב");
   const [instagramUrl, setInstagramUrl] = useState(
     "https://instagram.com/sarit.elkayam",
   );
@@ -40,12 +40,12 @@ export default function ContactPage() {
         setPhone(
           settingKey("phone")?.valueHe ||
             settingKey("phone")?.valueEn ||
-            "+972-50-000-0000",
+            "050-511-5552",
         );
         setAddress(
           settingKey("address")?.valueHe ||
             settingKey("address")?.valueEn ||
-            t.contactLocationDetail,
+            "טופז 4, באר יעקב",
         );
         setInstagramUrl(
           settingKey("instagram")?.valueEn ||
@@ -160,8 +160,8 @@ export default function ContactPage() {
 
                 <div className="space-y-6">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-                      <MapPin size={20} className="text-rose-400" />
+                    <div className="w-10 h-10 rounded-xl bg-[#E9DDD7] flex items-center justify-center shrink-0">
+                      <MapPin size={20} className="text-[#4A0D1E]" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="font-body font-medium text-charcoal-800">
@@ -169,15 +169,13 @@ export default function ContactPage() {
                       </p>
                       <p className="font-body text-sm text-charcoal-500">
                         {address || t.contactLocationDetail}
-                        <br />
-                        <span className="text-xs">{t.contactLocationNote}</span>
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-                      <Mail size={20} className="text-rose-400" />
+                    <div className="w-10 h-10 rounded-xl bg-[#E9DDD7] flex items-center justify-center shrink-0">
+                      <Mail size={20} className="text-[#4A0D1E]" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="font-body font-medium text-charcoal-800">
@@ -185,16 +183,16 @@ export default function ContactPage() {
                       </p>
                       <a
                         href={`mailto:${email}`}
-                        className="font-body text-sm text-rose-400 hover:underline"
+                        className="font-body text-sm text-[#4A0D1E] hover:underline"
                       >
-                        {email}
+                        <span dir="ltr">{email}</span>
                       </a>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
-                      <Phone size={20} className="text-rose-400" />
+                    <div className="w-10 h-10 rounded-xl bg-[#E9DDD7] flex items-center justify-center shrink-0">
+                      <Phone size={20} className="text-[#4A0D1E]" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="font-body font-medium text-charcoal-800">
@@ -202,9 +200,30 @@ export default function ContactPage() {
                       </p>
                       <a
                         href={`tel:${phone}`}
-                        className="font-body text-sm text-rose-400 hover:underline"
+                        className="font-body text-sm text-[#4A0D1E] hover:underline"
                       >
-                        {phone}
+                        <span dir="ltr">{phone}</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* WhatsApp link */}
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-[#E9DDD7] flex items-center justify-center shrink-0">
+                      <Phone size={20} className="text-[#4A0D1E]" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="font-body font-medium text-charcoal-800">
+                        {t.contactWhatsAppLabel || "וואטסאפ"}
+                      </p>
+                      <a
+                        href="https://wa.me/972505115552"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-body text-sm text-[#4A0D1E] hover:underline"
+                        aria-label="שליחת הודעת וואטסאפ לקליניקה 050-511-5552"
+                      >
+                        <span dir="ltr">050-511-5552</span>
                       </a>
                     </div>
                   </div>
@@ -222,19 +241,19 @@ export default function ContactPage() {
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-12 h-12 rounded-xl bg-rose-100 flex items-center justify-center text-rose-400 hover:bg-rose-400 hover:text-white transition-colors p-3"
-                    aria-label="Follow on Instagram"
+                    className="w-12 h-12 rounded-xl bg-[#E9DDD7] flex items-center justify-center text-[#4A0D1E] hover:bg-[#4A0D1E] hover:text-white transition-colors p-3"
+                    aria-label="אינסטגרם של שרית אלקיים"
                   >
-                    <Instagram size={20} />
+                    <Instagram size={20} aria-hidden="true" />
                   </a>
                   <a
                     href={facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-12 h-12 rounded-xl bg-rose-100 flex items-center justify-center text-rose-400 hover:bg-rose-400 hover:text-white transition-colors p-3"
-                    aria-label="Follow on Facebook"
+                    className="w-12 h-12 rounded-xl bg-[#E9DDD7] flex items-center justify-center text-[#4A0D1E] hover:bg-[#4A0D1E] hover:text-white transition-colors p-3"
+                    aria-label="פייסבוק של שרית אלקיים"
                   >
-                    <Facebook size={20} />
+                    <Facebook size={20} aria-hidden="true" />
                   </a>
                 </div>
               </div>
@@ -248,15 +267,11 @@ export default function ContactPage() {
                 <dl className="font-body text-sm text-charcoal-600 space-y-1">
                   <div className="flex justify-between">
                     <dt>{t.contactSundayThursday}</dt>
-                    <dd>09:00 – 19:00</dd>
+                    <dd dir="ltr">9:30–20:30</dd>
                   </div>
                   <div className="flex justify-between">
                     <dt>{t.contactFriday}</dt>
-                    <dd>09:00 – 14:00</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt>{t.contactSaturday}</dt>
-                    <dd className="text-charcoal-400">{t.contactClosed}</dd>
+                    <dd>עד <span dir="ltr">14:00</span></dd>
                   </div>
                 </dl>
               </div>
