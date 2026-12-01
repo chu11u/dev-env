@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Instagram, Facebook, Mail } from "lucide-react";
+import { Instagram, Facebook } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { getPublicSettings } from "@/lib/admin-api";
 import { Logo } from "@/components/layout/Logo";
@@ -9,8 +9,6 @@ import { Logo } from "@/components/layout/Logo";
 export function Footer() {
   const { t, locale } = useTranslation();
 
-  // Fetch settings for dynamic contact info
-  const [email, setEmail] = useState("hello@saritelkayam.com");
   const [instagramUrl, setInstagramUrl] = useState(
     "https://instagram.com/sarit.elkayam",
   );
@@ -22,11 +20,6 @@ export function Footer() {
     getPublicSettings()
       .then((settings) => {
         const settingKey = (key: string) => settings.find((x) => x.key === key);
-        setEmail(
-          settingKey("email")?.valueHe ||
-            settingKey("email")?.valueEn ||
-            "hello@saritelkayam.com",
-        );
         setInstagramUrl(
           settingKey("instagram")?.valueEn ||
             "https://instagram.com/sarit.elkayam",
@@ -43,21 +36,37 @@ export function Footer() {
 
   return (
     <footer
-      className="bg-charcoal-800 text-cream-100"
+      className="bg-[#4A0D1E] text-[#F8F4F0]"
       role="contentinfo"
       lang={locale}
       dir={locale === "he" ? "rtl" : "ltr"}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col items-center gap-6">
-          {/* Brand */}
           <Logo className="justify-start" dark />
-
-          <p className="text-sm text-cream-200 text-center max-w-md">
-            {t.tagline}
+          <p dir="ltr" lang="en" className="font-signature text-2xl text-[#B28B65]">
+            Sarit Elkayam
           </p>
-
-          {/* Social links */}
+          <p className="text-sm text-[#F8F4F0]/95 text-center max-w-md">{t.tagline}</p>
+          <address className="not-italic text-sm text-center text-[#F8F4F0]/95 space-y-1 border-y border-[#B28B65] py-3 w-full max-w-md">
+            <p>טופז 4, באר יעקב</p>
+            <p>
+              א׳–ה׳ <span dir="ltr">9:30–20:30</span> · שישי עד{" "}
+              <span dir="ltr">14:00</span>
+            </p>
+            <a
+              href="https://wa.me/972505115552"
+              className="inline-block hover:text-[#B28B65] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm"
+              aria-label="וואטסאפ — שרית אלקיים"
+            >
+              <span dir="ltr">050-511-5552</span>
+            </a>
+          </address>
+          <p className="text-sm">
+            <a href="/accessibility" className="hover:text-[#B28B65] focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm">
+              הצהרת נגישות
+            </a>
+          </p>
           <div
             className="flex items-center gap-6"
             aria-label={
@@ -68,31 +77,23 @@ export function Footer() {
               href={instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-cream-200 hover:text-rose-300 transition-colors"
-              aria-label="Instagram"
+              className="text-[#F8F4F0] hover:text-[#B28B65] transition-colors focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm p-1"
+              aria-label="אינסטגרם — שרית אלקיים"
             >
-              <Instagram size={20} />
+              <Instagram size={20} aria-hidden="true" />
             </a>
             <a
               href={facebookUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-cream-200 hover:text-rose-300 transition-colors"
-              aria-label="Facebook"
+              className="text-[#F8F4F0] hover:text-[#B28B65] transition-colors focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm p-1"
+              aria-label="פייסבוק — שרית אלקיים"
             >
-              <Facebook size={20} />
+              <Facebook size={20} aria-hidden="true" />
             </a>
-            <a
-              href={`mailto:${email}`}
-              className="text-cream-200 hover:text-rose-300 transition-colors"
-              aria-label="Email"
-            >
-              <Mail size={20} />
-            </a>
+            <a href="https://wa.me/972505115552" target="_blank" rel="noopener noreferrer" className="text-[#F8F4F0] hover:text-[#B28B65] transition-colors focus-visible:ring-2 focus-visible:ring-[#B28B65] rounded-sm p-1 text-sm font-semibold" aria-label="וואטסאפ — שרית אלקיים"><span dir="ltr" aria-hidden="true">WhatsApp</span></a>
           </div>
-
-          {/* Copyright */}
-          <p className="text-xs text-cream-300 pt-4 border-t border-charcoal-700 w-full text-center">
+          <p className="text-xs text-[#F8F4F0]/80 pt-4 border-t border-[#B28B65] w-full text-center">
             {new Date().getFullYear()} {t.siteNameFull}. {t.copyright}
           </p>
         </div>
