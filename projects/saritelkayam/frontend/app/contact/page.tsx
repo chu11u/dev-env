@@ -15,7 +15,7 @@ import { getPublicSettings } from "@/lib/admin-api";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   // Fetch settings for dynamic contact info
   const [email, setEmail] = useState("hello@saritelkayam.com");
@@ -214,7 +214,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-body font-medium text-charcoal-800">
-                        {t.contactWhatsAppLabel || "וואטסאפ"}
+                        {locale === "en" ? "WhatsApp" : "וואטסאפ"}
                       </p>
                       <a
                         href="https://wa.me/972505115552"
