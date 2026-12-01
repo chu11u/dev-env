@@ -9,6 +9,7 @@ import productsRoutes from "./routes/products";
 import servicesRoutes from "./routes/services";
 import settingsRoutes from "./routes/settings";
 import uploadRoutes from "./routes/upload";
+import contactRoutes from "./routes/contact";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -45,6 +46,7 @@ app.use("/api", productsRoutes);
 app.use("/api", servicesRoutes);
 app.use("/api", settingsRoutes);
 app.use("/api", uploadRoutes);
+app.use("/api", contactRoutes);
 
 // Health check
 app.get("/health", (_req, res) => {

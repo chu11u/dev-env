@@ -15,6 +15,8 @@ import { getPublicSettings } from "@/lib/admin-api";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const { t, locale } = useTranslation();
 
   // Fetch settings for dynamic contact info
@@ -61,9 +63,39 @@ export default function ContactPage() {
       });
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
+    setLoading(true);
+    setError("");
+
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      name: formData.get("name") as string,
+      email: formData.get("email") as string,
+      phone: formData.get("phone") as string,
+      message: formData.get("message") as string,
+    };
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (response.ok) {
+        setSubmitted(true);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        setError(errorData.message || t.contactError || "שגיאה בשליחת ההודעה");
+      }
+    } catch (err) {
+      setError(t.contactNetworkError || "שגיאת רשת, נסה שוב מאוחר יותר");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -95,8 +127,8 @@ export default function ContactPage() {
               </h2>
 
               {submitted ? (
-                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 md:p-8 text-center">
-                  <p className="font-heading text-lg md:text-xl text-rose-600 mb-2">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 md:p-8 text-center">
+                  <p className="font-heading text-lg md:text-xl text-emerald-600 mb-2">
                     {t.contactThankYou}
                   </p>
                   <p className="font-body text-sm text-charcoal-600">
@@ -112,42 +144,51 @@ export default function ContactPage() {
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <Input
-                    label={t.contactFullName}
-                    name="name"
-                    placeholder={t.contactFullNamePlaceholder}
-                    required
-                  />
-                  <Input
-                    label={t.contactEmail}
-                    name="email"
-                    type="email"
-                    placeholder={t.contactEmailPlaceholder}
-                    required
-                  />
-                  <Input
-                    label={t.contactPhone}
-                    name="phone"
-                    type="tel"
-                    placeholder={t.contactPhonePlaceholder}
-                  />
-                  <Textarea
-                    label={t.contactMessage}
-                    name="message"
-                    placeholder={t.contactMessagePlaceholder}
-                    rows={5}
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    className="w-full sm:w-auto"
-                  >
-                    {t.contactSendMessage}
-                  </Button>
-                </form>
+                <>
+                  {error && (
+                    <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-6">
+                      <p className="text-sm text-rose-600">{error}</p>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSubmit} className="space-y-5">
+                    <Input
+                      label={t.contactFullName}
+                      name="name"
+                      placeholder={t.contactFullNamePlaceholder}
+                      required
+                    />
+                    <Input
+                      label={t.contactEmail}
+                      name="email"
+                      type="email"
+                      placeholder={t.contactEmailPlaceholder}
+                      required
+                    />
+                    <Input
+                      label={t.contactPhone}
+                      name="phone"
+                      type="tel"
+                      placeholder={t.contactPhonePlaceholder}
+                    />
+                    <Textarea
+                      label={t.contactMessage}
+                      name="message"
+                      placeholder={t.contactMessagePlaceholder}
+                      rows={5}
+                      required
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      className="w-full sm:w-auto"
+                      disabled={loading}
+                    >
+                      {loading ? t.contactSending : t.contactSendMessage}
+                    </Button>
+                  </form>
+                </>
               )}
             </div>
 
