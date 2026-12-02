@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   frontend:
     build:
@@ -30,11 +28,15 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://saritelkayam:saritelkayam_password@postgres:5432/saritelkayam
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required in .env}
       - NODE_ENV=production
-      - ADMIN_PASSWORD=admin123
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required in .env}
+      - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET is required in .env}
+      - ADMIN_SESSION_SECRET=${ADMIN_SESSION_SECRET:-}
+      - CONTACT_TO=${CONTACT_TO:-}
     volumes:
       - ../../project-data/saritelkayam/uploads:/app/uploads
+      - ../../project-data/saritelkayam/contact:/app/data
 
   postgres:
     image: postgres:16-alpine
@@ -43,7 +45,7 @@ services:
     environment:
       POSTGRES_DB: saritelkayam
       POSTGRES_USER: saritelkayam
-      POSTGRES_PASSWORD: saritelkayam_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
     volumes:
       - ../../project-data/saritelkayam/db:/var/lib/postgresql/data
     healthcheck:
