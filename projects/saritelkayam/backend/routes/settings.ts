@@ -21,8 +21,9 @@ router.get("/settings", async (_req: Request, res: Response) => {
 // GET /api/settings/:key — Get single setting by key
 router.get("/settings/:key", async (req: Request, res: Response) => {
 	try {
+		const key = String(req.params.key);
 		const setting = await db.siteSetting.findUnique({
-			where: { key: req.params.key },
+			where: { key },
 		});
 		if (!setting) {
 			return res.status(404).json({ error: "Setting not found" });
@@ -79,17 +80,18 @@ router.post("/admin/settings", async (req: Request, res: Response) => {
 // PUT /api/admin/settings/:key — Update setting
 router.put("/admin/settings/:key", async (req: Request, res: Response) => {
 	try {
+		const key = String(req.params.key);
 		const { valueEn, valueHe, category } = req.body;
 
 		const existing = await db.siteSetting.findUnique({
-			where: { key: req.params.key },
+			where: { key },
 		});
 		if (!existing) {
 			return res.status(404).json({ error: "Setting not found" });
 		}
 
 		const setting = await db.siteSetting.update({
-			where: { key: req.params.key },
+			where: { key },
 			data: {
 				valueEn,
 				valueHe,
@@ -109,14 +111,15 @@ router.delete(
 	"/admin/settings/:key",
 	async (req: Request, res: Response) => {
 		try {
+			const key = String(req.params.key);
 			const existing = await db.siteSetting.findUnique({
-				where: { key: req.params.key },
+				where: { key },
 			});
 			if (!existing) {
 				return res.status(404).json({ error: "Setting not found" });
 			}
 
-			await db.siteSetting.delete({ where: { key: req.params.key } });
+			await db.siteSetting.delete({ where: { key } });
 			res.json({ success: true });
 		} catch (error) {
 			console.error("DELETE /admin/settings/:key error:", error);

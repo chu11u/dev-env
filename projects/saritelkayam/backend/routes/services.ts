@@ -30,8 +30,9 @@ router.get(
   "/services/category/:category",
   async (req: Request, res: Response) => {
     try {
+      const category = String(req.params.category);
       const services = await db.service.findMany({
-        where: { category: req.params.category },
+        where: { category },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       });
       // Strip price from public responses
