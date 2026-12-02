@@ -76,7 +76,6 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB
     files: 1,
     parts: 5,
-    fieldNestingDepth: 0,
   },
 });
 
