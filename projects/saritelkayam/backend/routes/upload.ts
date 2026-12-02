@@ -1,5 +1,5 @@
 import { Router, Response, Request } from "express";
-import multer from "multer";
+import multer, { type FileFilterCallback } from "multer";
 import fs from "fs";
 import path from "path";
 import { requireAuth } from "./auth";
@@ -65,7 +65,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  fileFilter: (_req, file, cb) => {
+  fileFilter: (_req, file, cb: FileFilterCallback) => {
     if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
@@ -74,6 +74,9 @@ const upload = multer({
   },
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB
+    files: 1,
+    parts: 5,
+    fieldNestingDepth: 0,
   },
 });
 
@@ -151,6 +154,13 @@ router.use((err: any, _req: any, res: Response, _next: any) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(413).json({ error: "File too large. Maximum size is 5MB" });
+    }
+    if (
+      err.code === "LIMIT_UNEXPECTED_FILE" ||
+      err.code === "LIMIT_PART_COUNT" ||
+      err.code === "LIMIT_FILE_COUNT"
+    ) {
+      return res.status(400).json({ error: "Invalid upload request" });
     }
     return res.status(400).json({ error: err.message });
   }
