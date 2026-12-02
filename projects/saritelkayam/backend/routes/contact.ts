@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
+import { getClientIp } from "./auth";
 
 const router = Router();
 
@@ -12,17 +13,6 @@ const WINDOW_MS = 60 * 60 * 1000;
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function clientIp(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string") {
-    return forwarded.split(",")[0].trim();
-  }
-  if (Array.isArray(forwarded) && forwarded[0]) {
-    return forwarded[0].trim();
-  }
-  return req.socket.remoteAddress ?? "unknown";
-}
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -43,7 +33,7 @@ function stripHeaderUnsafe(value: string): string {
 }
 
 router.post("/contact", (req: Request, res: Response) => {
-  const ip = clientIp(req);
+  const ip = getClientIp(req);
   if (isRateLimited(ip)) {
     return res.status(429).json({ error: "Too many requests" });
   }

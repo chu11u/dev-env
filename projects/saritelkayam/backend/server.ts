@@ -15,6 +15,7 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
 // CORS — production origins only in production; localhost for non-production
 const corsOrigins =

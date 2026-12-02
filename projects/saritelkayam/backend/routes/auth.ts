@@ -1,5 +1,18 @@
 import { Router, Request, Response, NextFunction } from "express";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
+
+export function getClientIp(req: Request): string {
+  const cf = req.headers["cf-connecting-ip"];
+  if (typeof cf === "string" && cf.trim() !== "") {
+    return cf.trim();
+  }
+  return req.ip || req.socket.remoteAddress || "unknown";
+}
+
+function sha256Digest(str: string): Buffer {
+  return crypto.createHash("sha256").update(str).digest();
+}
 
 const router = Router();
 
@@ -23,7 +36,7 @@ function cookieOptions() {
 }
 
 function loginRateLimit(req: Request, res: Response, next: NextFunction) {
-  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const ip = getClientIp(req);
   const now = Date.now();
   let entry = loginAttempts.get(ip);
   if (!entry || now > entry.resetAt) {
@@ -108,7 +121,14 @@ router.post("/auth/login", loginRateLimit, (req: Request, res: Response) => {
     return res.status(500).json({ error: "Server configuration error" });
   }
 
-  if (password === adminPassword) {
+  const submitted =
+    typeof password === "string" ? password : String(password ?? "");
+  const digestsMatch = crypto.timingSafeEqual(
+    sha256Digest(submitted),
+    sha256Digest(adminPassword),
+  );
+
+  if (digestsMatch) {
     const token = jwt.sign({ role: "admin" }, sessionSecret, {
       algorithm: "HS256",
       expiresIn: "24h",
