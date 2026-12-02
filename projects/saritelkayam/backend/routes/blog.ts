@@ -116,7 +116,7 @@ router.get("/blog/posts/:slug", async (req: Request, res: Response) => {
       where: { slug: String(req.params.slug) },
       include: { authors: { select: { id: true, name: true } } },
     });
-    if (!post) {
+    if (!post || post.status !== "PUBLISHED") {
       return res.status(404).json({ error: "Post not found" });
     }
     res.json(post);
