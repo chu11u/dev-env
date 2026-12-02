@@ -16,15 +16,19 @@ const PORT = process.env.PORT || 3001;
 
 app.disable("x-powered-by");
 
-// CORS — allow frontend during dev and production
+// CORS — production origins only in production; localhost for non-production
+const corsOrigins =
+  process.env.NODE_ENV === "production"
+    ? ["https://saritelkayam.com", "https://www.saritelkayam.com"]
+    : [
+        "https://saritelkayam.com",
+        "https://www.saritelkayam.com",
+        "http://localhost:3000",
+        "http://localhost:3006",
+      ];
 app.use(
   cors({
-    origin: [
-      "http://localhost:3006",
-      "http://localhost:3000",
-      "https://saritelkayam.apps.elkayam.me",
-      "https://saritelkayam.com",
-    ],
+    origin: corsOrigins,
     credentials: true,
   }),
 );

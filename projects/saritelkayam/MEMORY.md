@@ -70,7 +70,7 @@
 - Express.js + TypeScript
 - Prisma ORM with PostgreSQL
 - Routes: blog, auth, testimonials, products, services, settings, upload
-- Auth: Simple password check (no JWT — `admin123` in docker-compose)
+- Auth: Simple password check (no JWT). Set `ADMIN_PASSWORD` in untracked local `.env` / server secrets (docker-compose `env_file`), not in this repo.
 - Image upload via multer (images stored in `/app/uploads`, served at `/uploads/`)
 - Auto-applies pending Prisma migrations on startup
 
@@ -159,7 +159,7 @@ saritelkayam/
 ### Access
 - Local: `http://192.168.131.134:3006`
 - External: `https://saritelkayam.com` (Cloudflare → port 3006)
-- Admin: `http://192.168.131.134:3006/admin` (password: `admin123`)
+- Admin: `http://192.168.131.134:3006/admin` (credentials via server `.env` / secrets — not documented here)
 
 ### Ports
 | Port | Service | Purpose |
@@ -195,7 +195,7 @@ saritelkayam-postgres   Up   port 5432         (PostgreSQL 16)
 
 ## ENVIRONMENT VARIABLES
 - Frontend: `BACKEND_HOST=backend`, `BACKEND_PORT=3001`, `NEXT_PUBLIC_SITE_URL=https://saritelkayam.com`
-- Backend: `DATABASE_URL`, `NODE_ENV=production`, `ADMIN_PASSWORD=admin123`
+- Backend: `DATABASE_URL`, `NODE_ENV=production`, `ADMIN_PASSWORD` — configure in untracked `.env` / server secrets only
 
 ## FEATURES STATUS
 
