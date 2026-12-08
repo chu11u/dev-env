@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import db from "../lib/db";
+import { PUBLIC_BRAND_PRODUCTS } from "../lib/brands";
 
 const router = Router();
 
@@ -9,57 +10,27 @@ const stripPrice = <T extends { price?: unknown }>({
 }: T) => rest;
 
 // ─── Public Routes ───────────────────────────────────────
+// Served from a static in-repo list; these routes never query the data store.
 
 // GET /api/products — List all products
-router.get("/products", async (_req: Request, res: Response) => {
-	try {
-		const products = await db.product.findMany({
-			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-		});
-		// Strip price from public responses
-		const sanitizedProducts = products.map(stripPrice);
-		res.json(sanitizedProducts);
-	} catch (error) {
-		console.error("GET /products error:", error);
-		res.status(500).json({ error: "Failed to fetch products" });
-	}
+router.get("/products", (_req: Request, res: Response) => {
+	res.json(PUBLIC_BRAND_PRODUCTS.map(stripPrice));
 });
 
 // GET /api/products/featured — List only featured products
-router.get("/products/featured", async (_req: Request, res: Response) => {
-	try {
-		const products = await db.product.findMany({
-			where: { featured: true },
-			orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-		});
-		// Strip price from public responses
-		const sanitizedProducts = products.map(stripPrice);
-		res.json(sanitizedProducts);
-	} catch (error) {
-		console.error("GET /products/featured error:", error);
-		res.status(500).json({ error: "Failed to fetch products" });
-	}
+router.get("/products/featured", (_req: Request, res: Response) => {
+	res.json(PUBLIC_BRAND_PRODUCTS.filter((p) => p.featured).map(stripPrice));
 });
 
 // GET /api/products/category/:category — Filter by category
-router.get(
-	"/products/category/:category",
-	async (req: Request, res: Response) => {
-		try {
-			const category = String(req.params.category);
-			const products = await db.product.findMany({
-				where: { category },
-				orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-			});
-			// Strip price from public responses
-			const sanitizedProducts = products.map(stripPrice);
-			res.json(sanitizedProducts);
-		} catch (error) {
-			console.error("GET /products/category/:category error:", error);
-			res.status(500).json({ error: "Failed to fetch products" });
-		}
-	},
-);
+router.get("/products/category/:category", (req: Request, res: Response) => {
+	const category = String(req.params.category);
+	res.json(
+		PUBLIC_BRAND_PRODUCTS.filter((p) => p.category === category).map(
+			stripPrice,
+		),
+	);
+});
 
 // ─── Admin Routes ────────────────────────────────────────
 
