@@ -4,11 +4,11 @@ import { GALLERY_CATEGORIES } from "../../lib/gallery"
 
 interface BeforeAfterCardProps {
   title: string
-  images: Array<{
-    src: string
-    width: number
-    height: number
-    alt: string
+  images: ReadonlyArray<{
+    readonly src: string
+    readonly width: number
+    readonly height: number
+    readonly alt: string
   }>
 }
 
