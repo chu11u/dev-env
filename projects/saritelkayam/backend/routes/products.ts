@@ -4,32 +4,23 @@ import { PUBLIC_BRAND_PRODUCTS } from "../lib/brands";
 
 const router = Router();
 
-const stripPrice = <T extends { price?: unknown }>({
-	price: _price,
-	...rest
-}: T) => rest;
-
 // ─── Public Routes ───────────────────────────────────────
 // Served from a static in-repo list; these routes never query the data store.
 
 // GET /api/products — List all products
 router.get("/products", (_req: Request, res: Response) => {
-	res.json(PUBLIC_BRAND_PRODUCTS.map(stripPrice));
+	res.json(PUBLIC_BRAND_PRODUCTS);
 });
 
 // GET /api/products/featured — List only featured products
 router.get("/products/featured", (_req: Request, res: Response) => {
-	res.json(PUBLIC_BRAND_PRODUCTS.filter((p) => p.featured).map(stripPrice));
+	res.json(PUBLIC_BRAND_PRODUCTS.filter((p) => p.featured));
 });
 
 // GET /api/products/category/:category — Filter by category
 router.get("/products/category/:category", (req: Request, res: Response) => {
 	const category = String(req.params.category);
-	res.json(
-		PUBLIC_BRAND_PRODUCTS.filter((p) => p.category === category).map(
-			stripPrice,
-		),
-	);
+	res.json(PUBLIC_BRAND_PRODUCTS.filter((p) => p.category === category));
 });
 
 // ─── Admin Routes ────────────────────────────────────────
