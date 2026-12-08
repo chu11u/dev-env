@@ -134,12 +134,8 @@ const he = {
 
   // ── Products Preview (home page)
   productsTitle: "המותגים שאיתם אני עובדת",
-<<<<<<< HEAD
-  productsSubtitle: "תכשירים מקצועיים שנבחרו בקפידה, ומותאמים אישית אחרי אבחון.",
-=======
   productsSubtitle:
     "תכשירים מקצועיים שנבחרו בקפידה, ומותאמים אישית אחרי אבחון.",
->>>>>>> c785a9b (fix(saritelkayam): rewrite /shop to show brand cards and update shop i18n)
   productsViewAll: "לכל המותגים",
 
   // ── Book
