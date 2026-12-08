@@ -1,34 +1,33 @@
+import Image from "next/image"
 import React from "react"
+import { GALLERY_CATEGORIES } from "../../lib/gallery"
 
 interface BeforeAfterCardProps {
   title: string
+  images: Array<{
+    src: string
+    width: number
+    height: number
+    alt: string
+  }>
 }
 
-const BeforeAfterCard: React.FC<BeforeAfterCardProps> = ({ title }) => {
+const BeforeAfterCard: React.FC<BeforeAfterCardProps> = ({ title, images }) => {
   return (
     <article className="bg-[#F8F4F0] border border-[#E9DDD7] rounded-lg overflow-hidden">
       <h3 className="text-[#4A0D1E] font-bold p-4 text-center">{title}</h3>
-      <div className="grid grid-cols-2 gap-4 p-4">
-        <div
-          className="border-2 border-dashed border-[#B28B65] bg-[#F8F4F0] rounded-lg flex items-center justify-center min-h-[120px]"
-          aria-label={`לפני - ${title}`}
-        >
-          <span className="text-[#7B3D45] font-medium text-sm">
-            לפני
-            <br />
-            מקום שמור
-          </span>
-        </div>
-        <div
-          className="border-2 border-dashed border-[#B28B65] bg-[#F8F4F0] rounded-lg flex items-center justify-center min-h-[120px]"
-          aria-label={`אחרי - ${title}`}
-        >
-          <span className="text-[#7B3D45] font-medium text-sm">
-            אחרי
-            <br />
-            מקום שמור
-          </span>
-        </div>
+      <div className="grid grid-cols-1 gap-4 p-4">
+        {images.map((image, index) => (
+          <Image
+            key={`${title}-${index}`}
+            src={image.src}
+            alt={image.alt}
+            width={image.width}
+            height={image.height}
+            className="w-full h-auto rounded"
+            loading="lazy"
+          />
+        ))}
       </div>
     </article>
   )
@@ -39,15 +38,6 @@ interface BeforeAfterSectionProps {
 }
 
 export function BeforeAfterSection({ className = "" }: BeforeAfterSectionProps) {
-  const categories: string[] = [
-    "סרחי עור ושומות",
-    "צלקת קלואידית",
-    "עודפי עור בעפעף ללא ניתוח",
-    "קסנטלזמה",
-    "צלקות פוסט אקנה",
-    "ידיים",
-  ]
-
   return (
     <section
       className={`py-12 ${className}`}
@@ -61,12 +51,16 @@ export function BeforeAfterSection({ className = "" }: BeforeAfterSectionProps) 
           לפני ואחרי
         </h2>
         <p className="text-[#7B3D45] text-center mb-8">
-          התמונות יעלו לאחר אישור הלקוחות
+          תוצאות מהקליניקה, בפרסום באישור המטופלות. התוצאות משתנות מאדם לאדם.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.map((category) => (
-            <BeforeAfterCard key={category} title={category} />
+          {GALLERY_CATEGORIES.map((category) => (
+            <BeforeAfterCard
+              key={category.title}
+              title={category.title}
+              images={category.images}
+            />
           ))}
         </div>
       </div>
