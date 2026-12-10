@@ -123,21 +123,20 @@ const he = {
   contactClosed: "סגור",
 
   // ── Shop
-  shopTitle: "החנות שלנו",
-  shopBadge: "מוצרים מומלצים",
-  shopSubtitle:
-    "מבחר מוצרי עור ויופי פרימיום, נבחרו בקפידה להתאים לטיפולים שלנו. כל המוצרים נבדקו דרמטולוגית וללא ניסויים על בעלי חיים.",
+  shopTitle: "המותגים שלי",
+  shopBadge: "מותגים מובילים",
+  shopSubtitle: "המותגים שאיתם אני עובדת בקליניקה, לפי סדר העדיפות שלי.",
   shopAskAbout: "שאלו על המוצר",
-  shopRecommendations: "קבלי המלצות מוצרים",
+  shopRecommendations: "לתיאום אבחון אישי",
   shopBookTreatment: "תאמי טיפול",
   shopConsultation:
-    "לא בטוחה איזה מוצר מתאים לך? פני אלינו לייעוץ אישי וקבלי המלצה מותאמת אישית",
+    "רוצה לדעת איזה תכשיר מתאים לך? נתאם אבחון אישי ונבנה יחד שגרה מותאמת.",
 
   // ── Products Preview (home page)
-  productsTitle: "מוצרים בולטים",
+  productsTitle: "המותגים שאיתם אני עובדת",
   productsSubtitle:
-    "מבחר מוצרי עור ויופי פרימיום, נבחרו בקפידה להתאים לטיפולים שלנו",
-  productsViewAll: "צפי בכל המוצרים",
+    "תכשירים מקצועיים שנבחרו בקפידה, ומותאמים אישית אחרי אבחון.",
+  productsViewAll: "לכל המותגים",
 
   // ── Book
   bookBadge: "תיאום מקוון",
@@ -320,21 +319,20 @@ const en = {
   contactClosed: "Closed",
 
   // ── Shop
-  shopTitle: "Product Shop",
-  shopBadge: "Recommended Products",
-  shopSubtitle:
-    "A curated selection of premium skincare and beauty products to complement your treatments. All products are dermatologically tested and cruelty-free.",
+  shopTitle: "My brands",
+  shopBadge: "Leading brands",
+  shopSubtitle: "The brands I work with in my clinic, in my order of preference.",
   shopAskAbout: "Ask About This Product",
-  shopRecommendations: "Get Product Recommendations",
+  shopRecommendations: "Book a personal diagnosis",
   shopBookTreatment: "Book a Treatment",
   shopConsultation:
-    "Not sure which product is right for you? Contact us for a personalized consultation and recommendation.",
+    "Want to know what suits you? Let's book a personal diagnosis and build a routine together.",
 
   // ── Products Preview (home page)
-  productsTitle: "Featured Products",
+  productsTitle: "The brands I work with",
   productsSubtitle:
-    "A curated selection of premium skincare and beauty products to complement your treatments",
-  productsViewAll: "View All Products",
+    "Professional products, chosen with care and matched to you after a personal diagnosis.",
+  productsViewAll: "All brands",
 
   // ── Book
   bookBadge: "Online Booking",
