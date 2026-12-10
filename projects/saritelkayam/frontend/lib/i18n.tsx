@@ -25,7 +25,7 @@ const he = {
   navTestimonials: "המלצות",
   navBlog: "בלוג",
   navContact: "צור קשר",
-  navShop: "חנות",
+  navShop: "המותגים שלי",
   navBook: "תיאום תור",
   openMenu: "פתח תפריט",
   closeMenu: "סגור תפריט",
