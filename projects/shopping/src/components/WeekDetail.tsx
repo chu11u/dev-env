@@ -3,6 +3,7 @@ import { formatEventTime, formatWeekLabel, sourceLabel } from '../lib/format'
 
 interface WeekDetailProps {
   week: WeekDetailModel | null
+  onSelectItem?: (name: string) => void
 }
 
 function ItemSection({
@@ -10,11 +11,13 @@ function ItemSection({
   items,
   badgeClass,
   emptyText,
+  onSelectItem,
 }: {
   title: string
   items: WeekItem[]
   badgeClass: string
   emptyText: string
+  onSelectItem?: (name: string) => void
 }) {
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-4">
@@ -37,7 +40,17 @@ function ItemSection({
                 className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-stone-900">{item.name}</span>
+                  {onSelectItem ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectItem(item.name)}
+                      className="rounded font-medium text-stone-900 hover:text-sky-700 hover:underline focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:ring-offset-1"
+                    >
+                      {item.name}
+                    </button>
+                  ) : (
+                    <span className="font-medium text-stone-900">{item.name}</span>
+                  )}
                   {item.specification && (
                     <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
                       {item.specification}
@@ -65,7 +78,7 @@ function ItemSection({
   )
 }
 
-export function WeekDetail({ week }: WeekDetailProps) {
+export function WeekDetail({ week, onSelectItem }: WeekDetailProps) {
   if (!week) {
     return (
       <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">
@@ -105,18 +118,21 @@ export function WeekDetail({ week }: WeekDetailProps) {
         items={week.bought}
         badgeClass="bg-emerald-100 text-emerald-800"
         emptyText="לא נרשמו רכישות בשבוע הזה."
+        onSelectItem={onSelectItem}
       />
       <ItemSection
         title="נשארו לקנייה (עברו לשבוע הבא)"
         items={week.leftover}
         badgeClass="bg-amber-100 text-amber-800"
         emptyText="אין שאריות — הרשימה נוקתה לגמרי."
+        onSelectItem={onSelectItem}
       />
       <ItemSection
         title="הוזמנו מראש לשבוע הבא"
         items={week.queued}
         badgeClass="bg-indigo-100 text-indigo-800"
         emptyText="לא נרשמו פריטים ברשימת שבוע הבא."
+        onSelectItem={onSelectItem}
       />
       {week.removed.length > 0 && (
         <ItemSection
@@ -124,6 +140,7 @@ export function WeekDetail({ week }: WeekDetailProps) {
           items={week.removed}
           badgeClass="bg-stone-200 text-stone-700"
           emptyText="לא הוסרו פריטים."
+          onSelectItem={onSelectItem}
         />
       )}
     </div>
