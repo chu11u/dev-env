@@ -87,14 +87,21 @@ export function InsightsPanel({ weeks }: InsightsPanelProps) {
         <h3 className="text-base font-semibold text-stone-900">תדירות קנייה</h3>
         {cadence.length === 0 ? (
           <p className="mt-2 text-sm text-stone-500">
-            מודול חישוב תדירות הקנייה (ממוצע שבועות בין קניות) ממתין למימוש (`computePurchaseCadence` — Slice 2).
+            עדיין אין מוצרים שנקנו בשני שבועות שונים לפחות.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-stone-100 text-sm">
             {cadence.map((item) => (
-              <li key={item.key} className="flex items-center justify-between py-2">
+              <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="font-medium text-stone-900">{item.name}</span>
-                <span className="text-stone-600">כל {item.avgWeeksBetween} שבועות</span>
+                <span className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                    כל {item.avgWeeksBetween} שבועות בממוצע
+                  </span>
+                  <span className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600">
+                    נקנה ב-{item.weeksBought} שבועות שונים
+                  </span>
+                </span>
               </li>
             ))}
           </ul>

@@ -90,12 +90,56 @@ export function computeTopItems(weeks: WeekDetail[]): TopItemStat[] {
 }
 
 /**
- * Planned worker slice (Slice 2 — Purchase Cadence):
- * For items bought in at least 2 distinct weeks, compute average weeks between purchases
- * using week_start timestamps sorted chronologically.
+ * Slice 2 — Purchase Cadence:
+ * Average the gaps between distinct purchase weeks for each product.
  */
-export function computePurchaseCadence(_weeks: WeekDetail[]): CadenceStat[] {
-  return []
+export function computePurchaseCadence(weeks: WeekDetail[]): CadenceStat[] {
+  const acc = new Map<string, { name: string; weeks: Set<string> }>()
+
+  for (const week of weeks) {
+    for (const item of week.bought) {
+      const key = normalizeItemKey(item.name)
+      let entry = acc.get(key)
+      if (!entry) {
+        entry = {
+          name: item.name.trim().replace(/\s+/g, ' '),
+          weeks: new Set<string>(),
+        }
+        acc.set(key, entry)
+      }
+      entry.weeks.add(week.week_start)
+    }
+  }
+
+  const stats: CadenceStat[] = []
+  const millisecondsPerWeek = 7 * 86400 * 1000
+
+  for (const [key, entry] of acc) {
+    if (entry.weeks.size < 2) continue
+
+    const dates = [...entry.weeks].sort((a, b) => Date.parse(a) - Date.parse(b))
+    let totalWeeksBetween = 0
+    for (let i = 1; i < dates.length; i += 1) {
+      totalWeeksBetween += (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / millisecondsPerWeek
+    }
+
+    stats.push({
+      key,
+      name: entry.name,
+      avgWeeksBetween: Math.round((totalWeeksBetween / (dates.length - 1)) * 10) / 10,
+      weeksBought: dates.length,
+      lastBoughtWeek: dates[dates.length - 1],
+    })
+  }
+
+  stats.sort(
+    (a, b) =>
+      a.avgWeeksBetween - b.avgWeeksBetween ||
+      b.weeksBought - a.weeksBought ||
+      a.name.localeCompare(b.name, 'he-IL'),
+  )
+
+  return stats
 }
 
 /**
