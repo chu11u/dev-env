@@ -5,6 +5,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3009:3009"
+      - "192.168.131.134:3009:3009"
     env_file:
       - path: .env
         required: false

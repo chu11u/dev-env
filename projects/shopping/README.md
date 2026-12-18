@@ -5,7 +5,7 @@ Read-only family web UI for reviewing weekly Bring! shopping history, consumptio
 | Setting | Value |
 |---|---|
 | Host | `games` (`LXC 106`, `192.168.131.134`) |
-| Port | `127.0.0.1:3009` (internal `shopping.elkayam.me` via reverse proxy) |
+| Port | `192.168.131.134:3009` + `127.0.0.1:3009` (`http://shopping.elkayam.me:3009` and `http://shopping.elkayam.me` via games Nginx; internal LAN/Tailscale only) |
 | Health | `GET /health` → `{"status":"ok","mode":"live"|"fixture"}` |
 | Upstream API | Read-only `waha-bring` on `jsrepo` (`X-Read-Token`, AgeVault `services.waha.shopping_read_token`) |
 | Offline mode | Leave `SHOPPING_API_URL` empty to run with multi-week Hebrew fixtures (`src/data/fixtures.json`) |
