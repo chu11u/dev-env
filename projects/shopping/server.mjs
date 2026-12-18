@@ -65,11 +65,11 @@ async function fetchUpstream(upstreamPath) {
     })
     const text = await resp.text()
     if (!resp.ok) {
-      return { ok: false, status: resp.status, error: `Upstream HTTP ${resp.status}` }
+      return { ok: false, status: resp.status >= 500 ? 502 : resp.status, error: 'Upstream service unavailable' }
     }
     return { ok: true, status: 200, data: JSON.parse(text) }
-  } catch (err) {
-    return { ok: false, status: 502, error: err instanceof Error ? err.message : 'Upstream failed' }
+  } catch {
+    return { ok: false, status: 502, error: 'Upstream service unavailable' }
   } finally {
     clearTimeout(timer)
   }
@@ -102,7 +102,12 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname.startsWith('/api/history/')) {
-    const weekStart = decodeURIComponent(url.pathname.slice('/api/history/'.length))
+    let weekStart = ''
+    try {
+      weekStart = decodeURIComponent(url.pathname.slice('/api/history/'.length))
+    } catch {
+      return sendJson(res, 400, { error: 'Invalid week_start encoding' })
+    }
     if (!WEEK_START_RE.test(weekStart)) {
       return sendJson(res, 400, { error: 'Invalid week_start format' })
     }
@@ -131,9 +136,17 @@ async function handleApi(req, res, url) {
 }
 
 async function serveStatic(res, pathname) {
-  const safePath = pathname === '/' ? '/index.html' : pathname
+  let decodedPath = pathname
+  try {
+    decodedPath = decodeURIComponent(pathname)
+  } catch {
+    res.writeHead(400, SECURITY_HEADERS)
+    res.end('Bad request')
+    return
+  }
+  const safePath = decodedPath === '/' ? '/index.html' : decodedPath
   const resolved = path.resolve(DIST_DIR, `.${safePath}`)
-  if (!resolved.startsWith(DIST_DIR)) {
+  if (resolved !== DIST_DIR && !resolved.startsWith(`${DIST_DIR}${path.sep}`)) {
     res.writeHead(403, SECURITY_HEADERS)
     res.end('Forbidden')
     return
