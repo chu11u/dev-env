@@ -1,0 +1,101 @@
+{
+  "weeks": [
+    {
+      "week_start": "2026-12-13T06:00:00+02:00",
+      "snapshot_at": 1797566400,
+      "bought_count": 7,
+      "leftover_count": 2,
+      "queued_count": 1,
+      "removed_count": 1,
+      "bought": [
+        { "name": "חלב", "specification": "3%", "list": "קניות", "source": "default", "event_at": 1797415200 },
+        { "name": "עגבניות", "specification": "2 ק\"ג", "list": "קניות", "source": "default", "event_at": 1797415260 },
+        { "name": "מלפפונים", "specification": "", "list": "קניות", "source": "default", "event_at": 1797415320 },
+        { "name": "ביצים", "specification": "L", "list": "קניות", "source": "whatsapp", "event_at": 1797415380 },
+        { "name": "לחם מחמצת", "specification": "", "list": "קניות", "source": "whatsapp", "event_at": 1797415440 },
+        { "name": "קוטג׳", "specification": "5%", "list": "קניות", "source": "whatsapp", "event_at": 1797415500 },
+        { "name": "בננות", "specification": "", "list": "קניות", "source": "bring_manual", "event_at": 1797415560 }
+      ],
+      "leftover": [
+        { "name": "חמאה", "specification": "", "list": "קניות", "source": "default", "event_at": 1797566400 },
+        { "name": "שמן זית", "specification": "", "list": "קניות", "source": "whatsapp", "event_at": 1797566400 }
+      ],
+      "queued": [
+        { "name": "נוזל כלים", "specification": "", "list": "שבוע הבא", "source": "next_week", "event_at": 1797566400 }
+      ],
+      "removed": [
+        { "name": "טחינה", "specification": "", "list": "קניות", "source": "default", "event_at": 1797330000 }
+      ]
+    },
+    {
+      "week_start": "2026-12-06T06:00:00+02:00",
+      "snapshot_at": 1796961600,
+      "bought_count": 6,
+      "leftover_count": 2,
+      "queued_count": 0,
+      "removed_count": 1,
+      "bought": [
+        { "name": "חלב", "specification": "3%", "list": "קניות", "source": "default", "event_at": 1796810400 },
+        { "name": "עגבניות", "specification": "", "list": "קניות", "source": "default", "event_at": 1796810460 },
+        { "name": "מלפפונים", "specification": "", "list": "קניות", "source": "default", "event_at": 1796810520 },
+        { "name": "ביצים", "specification": "L", "list": "קניות", "source": "whatsapp", "event_at": 1796810580 },
+        { "name": "גבינה צהובה", "specification": "28%", "list": "קניות", "source": "whatsapp", "event_at": 1796810640 },
+        { "name": "פסטה", "specification": "2", "list": "קניות", "source": "whatsapp", "event_at": 1796810700 }
+      ],
+      "leftover": [
+        { "name": "חמאה", "specification": "", "list": "קניות", "source": "default", "event_at": 1796961600 },
+        { "name": "טונה", "specification": "רביעייה", "list": "קניות", "source": "whatsapp", "event_at": 1796961600 }
+      ],
+      "queued": [],
+      "removed": [
+        { "name": "טחינה", "specification": "", "list": "קניות", "source": "default", "event_at": 1796725200 }
+      ]
+    },
+    {
+      "week_start": "2026-11-29T06:00:00+02:00",
+      "snapshot_at": 1796356800,
+      "bought_count": 7,
+      "leftover_count": 1,
+      "queued_count": 1,
+      "removed_count": 0,
+      "bought": [
+        { "name": "חלב", "specification": "3%", "list": "קניות", "source": "default", "event_at": 1796205600 },
+        { "name": "עגבניות", "specification": "", "list": "קניות", "source": "default", "event_at": 1796205660 },
+        { "name": "מלפפונים", "specification": "", "list": "קניות", "source": "default", "event_at": 1796205720 },
+        { "name": "נוזל כלים", "specification": "", "list": "קניות", "source": "whatsapp", "event_at": 1796205780 },
+        { "name": "לחם מחמצת", "specification": "", "list": "קניות", "source": "whatsapp", "event_at": 1796205840 },
+        { "name": "קוטג׳", "specification": "5%", "list": "קניות", "source": "whatsapp", "event_at": 1796205900 },
+        { "name": "חמאה", "specification": "", "list": "קניות", "source": "default", "event_at": 1796205960 }
+      ],
+      "leftover": [
+        { "name": "טחינה", "specification": "", "list": "קניות", "source": "default", "event_at": 1796356800 }
+      ],
+      "queued": [
+        { "name": "פסטה", "specification": "2", "list": "שבוע הבא", "source": "next_week", "event_at": 1796356800 }
+      ],
+      "removed": []
+    },
+    {
+      "week_start": "2026-11-22T06:00:00+02:00",
+      "snapshot_at": 1795752000,
+      "bought_count": 5,
+      "leftover_count": 2,
+      "queued_count": 0,
+      "removed_count": 0,
+      "bought": [
+        { "name": "חלב", "specification": "3%", "list": "קניות", "source": "default", "event_at": 1795600800 },
+        { "name": "עגבניות", "specification": "", "list": "קניות", "source": "default", "event_at": 1795600860 },
+        { "name": "ביצים", "specification": "L", "list": "קניות", "source": "whatsapp", "event_at": 1795600920 },
+        { "name": "קפה", "specification": "טורקי", "list": "קניות", "source": "whatsapp", "event_at": 1795600980 },
+        { "name": "בננות", "specification": "", "list": "קניות", "source": "bring_manual", "event_at": 1795601040 }
+      ],
+      "leftover": [
+        { "name": "חמאה", "specification": "", "list": "קניות", "source": "default", "event_at": 1795752000 },
+        { "name": "מלפפונים", "specification": "", "list": "קניות", "source": "default", "event_at": 1795752000 }
+      ],
+      "queued": [],
+      "removed": []
+    }
+  ],
+  "prices": []
+}

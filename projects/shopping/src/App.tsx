@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import type { PriceEntry, WeekDetail as WeekDetailModel } from './types/shopping'
+import { fetchHistory, fetchPrices } from './lib/api'
+import { WeekList } from './components/WeekList'
+import { WeekDetail } from './components/WeekDetail'
+import { InsightsPanel } from './components/InsightsPanel'
+import { PricesPanel } from './components/PricesPanel'
+
+type TabId = 'weeks' | 'insights' | 'prices'
+
+export function App() {
+  const [tab, setTab] = useState<TabId>('weeks')
+  const [mode, setMode] = useState<'live' | 'fixture'>('fixture')
+  const [weeks, setWeeks] = useState<WeekDetailModel[]>([])
+  const [prices, setPrices] = useState<PriceEntry[]>([])
+  const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      setError(null)
+      try {
+        const [hist, pr] = await Promise.all([fetchHistory(52), fetchPrices()])
+        if (cancelled) return
+        setMode(hist.mode)
+        setWeeks(hist.weeks)
+        setPrices(pr.prices)
+        setSelectedWeekStart((prev) => prev ?? hist.weeks[0]?.week_start ?? null)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'שגיאה בטעינת הנתונים')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const selectedWeek = weeks.find((w) => w.week_start === selectedWeekStart) ?? null
+
+  return (
+    <div className="min-h-screen bg-stone-50">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <div>
+            <h1 className="text-xl font-bold text-stone-900">היסטוריית קניות</h1>
+            <p className="text-xs text-stone-500">מעקב רשימות Bring! שבועיות, תובנות וצריכה</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {mode === 'fixture' && (
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+                מצב דמו (נתוני דוגמה)
+              </span>
+            )}
+            <nav className="flex rounded-xl bg-stone-100 p-1 text-sm">
+              {(
+                [
+                  ['weeks', 'שבועות'],
+                  ['insights', 'תובנות'],
+                  ['prices', 'מחירים'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={`rounded-lg px-3.5 py-1.5 font-medium transition ${
+                    tab === id
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        {loading ? (
+          <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+            טוען היסטוריית קניות...
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+            {error}
+          </div>
+        ) : tab === 'weeks' ? (
+          <div className="grid gap-6 md:grid-cols-[300px_1fr]">
+            <WeekList
+              weeks={weeks}
+              selectedWeekStart={selectedWeekStart}
+              onSelect={setSelectedWeekStart}
+            />
+            <WeekDetail week={selectedWeek} />
+          </div>
+        ) : tab === 'insights' ? (
+          <InsightsPanel weeks={weeks} />
+        ) : (
+          <PricesPanel prices={prices} />
+        )}
+      </main>
+    </div>
+  )
+}
