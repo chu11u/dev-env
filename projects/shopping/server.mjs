@@ -13,6 +13,7 @@ const READ_TOKEN = (process.env.SHOPPING_READ_TOKEN || '').trim()
 const UPSTREAM_TIMEOUT_MS = 8000
 
 const WEEK_START_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/
+const RECEIPT_ID_RE = /^\d{1,9}$/
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -123,13 +124,43 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === '/api/prices') {
+    const rawLimit = Number(url.searchParams.get('limit') || '500')
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 1000) : 500
     if (!isLive) {
       const fx = await loadFixtures()
-      return sendJson(res, 200, { mode: 'fixture', prices: fx.prices || [] })
+      return sendJson(res, 200, { mode: 'fixture', prices: (fx.prices || []).slice(0, limit) })
     }
-    const up = await fetchUpstream('/internal/shopping/prices')
+    const up = await fetchUpstream(`/internal/shopping/prices?limit=${limit}`)
     if (!up.ok) return sendJson(res, up.status, { error: up.error })
     return sendJson(res, 200, { mode: 'live', prices: up.data.prices || [] })
+  }
+
+  if (url.pathname === '/api/receipts') {
+    const rawLimit = Number(url.searchParams.get('limit') || '52')
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 200) : 52
+    if (!isLive) {
+      const fx = await loadFixtures()
+      return sendJson(res, 200, { mode: 'fixture', receipts: (fx.receipts || []).slice(0, limit) })
+    }
+    const up = await fetchUpstream(`/internal/shopping/receipts?limit=${limit}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, { mode: 'live', receipts: up.data.receipts || [] })
+  }
+
+  if (url.pathname.startsWith('/api/receipts/')) {
+    const rawId = url.pathname.slice('/api/receipts/'.length)
+    if (!RECEIPT_ID_RE.test(rawId)) {
+      return sendJson(res, 400, { error: 'Invalid receipt_id format' })
+    }
+    if (!isLive) {
+      const fx = await loadFixtures()
+      const match = (fx.receipts || []).find((r) => String(r.id) === rawId)
+      if (!match) return sendJson(res, 404, { error: 'Receipt not found' })
+      return sendJson(res, 200, { mode: 'fixture', ...match })
+    }
+    const up = await fetchUpstream(`/internal/shopping/receipts/${rawId}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, { mode: 'live', ...up.data })
   }
 
   return sendJson(res, 404, { error: 'Not found' })

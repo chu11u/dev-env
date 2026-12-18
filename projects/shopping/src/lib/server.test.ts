@@ -71,5 +71,12 @@ describe('shopping BFF server hardening (Zizo C7)', () => {
     const prices = await fetch(`${BASE_URL}/api/prices`)
     expect(prices.status).toBe(200)
     expect(await prices.json()).toEqual({ mode: 'fixture', prices: [] })
+
+    const receipts = await fetch(`${BASE_URL}/api/receipts`)
+    expect(receipts.status).toBe(200)
+    expect(await receipts.json()).toEqual({ mode: 'fixture', receipts: [] })
+
+    const badReceipt = await fetch(`${BASE_URL}/api/receipts/not-an-id`)
+    expect(badReceipt.status).toBe(400)
   })
 })

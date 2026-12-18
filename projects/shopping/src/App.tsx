@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { PriceEntry, WeekDetail as WeekDetailModel } from './types/shopping'
-import { fetchHistory, fetchPrices } from './lib/api'
+import type { PriceEntry, ReceiptSummary, WeekDetail as WeekDetailModel } from './types/shopping'
+import { fetchHistory, fetchPrices, fetchReceipts } from './lib/api'
 import { WeekList } from './components/WeekList'
 import { WeekDetail } from './components/WeekDetail'
 import { InsightsPanel } from './components/InsightsPanel'
@@ -14,6 +14,7 @@ export function App() {
   const [mode, setMode] = useState<'live' | 'fixture'>('fixture')
   const [weeks, setWeeks] = useState<WeekDetailModel[]>([])
   const [prices, setPrices] = useState<PriceEntry[]>([])
+  const [receipts, setReceipts] = useState<ReceiptSummary[]>([])
   const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(null)
   const [selectedItem, setSelectedItem] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -25,11 +26,16 @@ export function App() {
       setLoading(true)
       setError(null)
       try {
-        const [hist, pr] = await Promise.all([fetchHistory(52), fetchPrices()])
+        const [hist, pr, rec] = await Promise.all([
+          fetchHistory(52),
+          fetchPrices(500),
+          fetchReceipts(52),
+        ])
         if (cancelled) return
         setMode(hist.mode)
         setWeeks(hist.weeks)
         setPrices(pr.prices)
+        setReceipts(rec.receipts)
         setSelectedWeekStart((prev) => prev ?? hist.weeks[0]?.week_start ?? null)
       } catch (err) {
         if (!cancelled) {
@@ -108,7 +114,7 @@ export function App() {
         ) : tab === 'insights' ? (
           <InsightsPanel weeks={weeks} />
         ) : (
-          <PricesPanel prices={prices} />
+          <PricesPanel prices={prices} receipts={receipts} />
         )}
       </main>
 
