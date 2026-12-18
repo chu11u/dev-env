@@ -143,11 +143,59 @@ export function computePurchaseCadence(weeks: WeekDetail[]): CadenceStat[] {
 }
 
 /**
- * Planned worker slice (Slice 3 — Default & Leftover Health):
+ * Slice 3 — Default & Leftover Health:
  * For items appearing with source === 'default' (in bought, leftover, or removed),
  * calculate weeksSeen, weeksBought, weeksSkipped (leftover + removed without being bought),
  * and skipRate sorted descending.
  */
-export function computeDefaultHealth(_weeks: WeekDetail[]): DefaultHealthStat[] {
-  return []
+export function computeDefaultHealth(weeks: WeekDetail[]): DefaultHealthStat[] {
+  const acc = new Map<string, { name: string; weeksSeen: number; weeksBought: number }>()
+
+  for (const week of weeks) {
+    const boughtKeys = new Set(week.bought.map((item) => normalizeItemKey(item.name)))
+    const seenThisWeek = new Set<string>()
+
+    for (const list of [week.bought, week.leftover, week.removed]) {
+      for (const item of list) {
+        if (item.source !== 'default') continue
+        const key = normalizeItemKey(item.name)
+        if (seenThisWeek.has(key)) continue
+        seenThisWeek.add(key)
+
+        let entry = acc.get(key)
+        if (!entry) {
+          entry = {
+            name: item.name.trim().replace(/\s+/g, ' '),
+            weeksSeen: 0,
+            weeksBought: 0,
+          }
+          acc.set(key, entry)
+        }
+        entry.weeksSeen += 1
+        if (boughtKeys.has(key)) entry.weeksBought += 1
+      }
+    }
+  }
+
+  const stats: DefaultHealthStat[] = []
+  for (const [key, entry] of acc) {
+    const weeksSkipped = entry.weeksSeen - entry.weeksBought
+    stats.push({
+      key,
+      name: entry.name,
+      weeksSeen: entry.weeksSeen,
+      weeksBought: entry.weeksBought,
+      weeksSkipped,
+      skipRate: entry.weeksSeen > 0 ? weeksSkipped / entry.weeksSeen : 0,
+    })
+  }
+
+  stats.sort(
+    (a, b) =>
+      b.skipRate - a.skipRate ||
+      b.weeksSkipped - a.weeksSkipped ||
+      a.name.localeCompare(b.name, 'he-IL'),
+  )
+
+  return stats
 }

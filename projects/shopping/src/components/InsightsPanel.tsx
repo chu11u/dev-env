@@ -118,8 +118,15 @@ export function InsightsPanel({ weeks }: InsightsPanelProps) {
         ) : (
           <ul className="mt-3 divide-y divide-stone-100 text-sm">
             {defaultHealth.map((item) => (
-              <li key={item.key} className="flex items-center justify-between py-2">
-                <span className="font-medium text-stone-900">{item.name}</span>
+              <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-stone-900">{item.name}</span>
+                  {item.skipRate >= 0.5 && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                      שווה להשהות ב-Defaults
+                    </span>
+                  )}
+                </span>
                 <span className="text-amber-700">
                   דולג ב-{Math.round(item.skipRate * 100)}% מהשבועות ({item.weeksSkipped}/{item.weeksSeen})
                 </span>
