@@ -5,6 +5,7 @@ import { WeekList } from './components/WeekList'
 import { WeekDetail } from './components/WeekDetail'
 import { InsightsPanel } from './components/InsightsPanel'
 import { PricesPanel } from './components/PricesPanel'
+import { ItemHistoryModal } from './components/ItemHistoryModal'
 
 type TabId = 'weeks' | 'insights' | 'prices'
 
@@ -14,6 +15,7 @@ export function App() {
   const [weeks, setWeeks] = useState<WeekDetailModel[]>([])
   const [prices, setPrices] = useState<PriceEntry[]>([])
   const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(null)
+  const [selectedItem, setSelectedItem] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -101,7 +103,7 @@ export function App() {
               selectedWeekStart={selectedWeekStart}
               onSelect={setSelectedWeekStart}
             />
-            <WeekDetail week={selectedWeek} />
+            <WeekDetail week={selectedWeek} onSelectItem={setSelectedItem} />
           </div>
         ) : tab === 'insights' ? (
           <InsightsPanel weeks={weeks} />
@@ -109,6 +111,14 @@ export function App() {
           <PricesPanel prices={prices} />
         )}
       </main>
+
+      {selectedItem && (
+        <ItemHistoryModal
+          itemName={selectedItem}
+          weeks={weeks}
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
     </div>
   )
 }
