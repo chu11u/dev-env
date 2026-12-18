@@ -1,9 +1,11 @@
+import { useMemo, useState } from 'react'
 import type { WeekDetail } from '../types/shopping'
 import {
   computeDefaultHealth,
   computeOverviewStats,
   computePurchaseCadence,
   computeTopItems,
+  normalizeItemKey,
 } from '../lib/analytics'
 
 interface InsightsPanelProps {
@@ -11,10 +13,17 @@ interface InsightsPanelProps {
 }
 
 export function InsightsPanel({ weeks }: InsightsPanelProps) {
+  const [search, setSearch] = useState('')
   const overview = computeOverviewStats(weeks)
-  const topItems = computeTopItems(weeks)
+  const topItems = useMemo(() => computeTopItems(weeks), [weeks])
   const cadence = computePurchaseCadence(weeks)
   const defaultHealth = computeDefaultHealth(weeks)
+
+  const query = normalizeItemKey(search)
+  const rankedTopItems = topItems.map((item, index) => ({ item, rank: index + 1 }))
+  const visibleTopItems = query
+    ? rankedTopItems.filter(({ item }) => normalizeItemKey(item.name).includes(query))
+    : rankedTopItems
 
   return (
     <div className="space-y-5">
@@ -41,20 +50,35 @@ export function InsightsPanel({ weeks }: InsightsPanelProps) {
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <h3 className="text-base font-semibold text-stone-900">מוצרים מובילים</h3>
         {topItems.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">
-            מודול דירוג המוצרים המובילים ממתין למימוש (`computeTopItems` — Slice 1).
-          </p>
+          <p className="mt-2 text-sm text-stone-500">אין עדיין נתוני קניות להצגה.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-stone-100 text-sm">
-            {topItems.map((item) => (
-              <li key={item.key} className="flex items-center justify-between py-2">
-                <span className="font-medium text-stone-900">{item.name}</span>
-                <span className="text-stone-600">
-                  {item.buyCount} קניות ({Math.round(item.weekRate * 100)}% מהשבועות)
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="חיפוש מוצר לפי שם"
+              aria-label="חיפוש מוצר לפי שם"
+              className="mt-3 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none"
+            />
+            {visibleTopItems.length === 0 ? (
+              <p className="mt-3 text-sm text-stone-500">לא נמצאו מוצרים תואמים.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-stone-100 text-sm">
+                {visibleTopItems.map(({ item, rank }) => (
+                  <li key={item.key} className="flex items-center justify-between gap-3 py-2">
+                    <span className="flex items-center gap-3">
+                      <span className="w-6 text-stone-400">#{rank}</span>
+                      <span className="font-medium text-stone-900">{item.name}</span>
+                    </span>
+                    <span className="text-stone-600">
+                      {item.buyCount} קניות ({Math.round(item.weekRate * 100)}% מהשבועות)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
 

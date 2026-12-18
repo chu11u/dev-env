@@ -31,12 +31,62 @@ export function computeOverviewStats(weeks: WeekDetail[]): OverviewStats {
 }
 
 /**
- * Planned worker slice (Slice 1 — Top Consumed Products):
- * Aggregate bought items across all closed weeks, sorted by buyCount desc,
- * including weeksBought, weekRate (weeksBought / weeks.length), and lastBoughtWeek.
+ * Slice 1 — Top Consumed Products:
+ * Aggregate bought items across all weeks, sorted by buyCount desc,
+ * then weeksBought desc, then name asc.
  */
-export function computeTopItems(_weeks: WeekDetail[]): TopItemStat[] {
-  return []
+export function computeTopItems(weeks: WeekDetail[]): TopItemStat[] {
+  const totalWeeks = weeks.length
+  const acc = new Map<
+    string,
+    { name: string; buyCount: number; weeksBought: number; lastBoughtWeek: string }
+  >()
+
+  for (const week of weeks) {
+    const seenThisWeek = new Set<string>()
+    for (const item of week.bought) {
+      const key = normalizeItemKey(item.name)
+      let entry = acc.get(key)
+      if (!entry) {
+        entry = {
+          name: item.name.trim().replace(/\s+/g, ' '),
+          buyCount: 0,
+          weeksBought: 0,
+          lastBoughtWeek: week.week_start,
+        }
+        acc.set(key, entry)
+      }
+      entry.buyCount += 1
+      if (!seenThisWeek.has(key)) {
+        seenThisWeek.add(key)
+        entry.weeksBought += 1
+      }
+      if (week.week_start > entry.lastBoughtWeek) {
+        entry.lastBoughtWeek = week.week_start
+      }
+    }
+  }
+
+  const stats: TopItemStat[] = []
+  for (const [key, entry] of acc) {
+    stats.push({
+      key,
+      name: entry.name,
+      buyCount: entry.buyCount,
+      weeksBought: entry.weeksBought,
+      weekRate: totalWeeks > 0 ? entry.weeksBought / totalWeeks : 0,
+      lastBoughtWeek: entry.lastBoughtWeek,
+    })
+  }
+
+  stats.sort(
+    (a, b) =>
+      b.buyCount - a.buyCount ||
+      b.weeksBought - a.weeksBought ||
+      a.name.localeCompare(b.name, 'he-IL'),
+  )
+
+  return stats
 }
 
 /**
