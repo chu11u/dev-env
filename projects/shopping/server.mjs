@@ -163,6 +163,61 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { mode: 'live', ...up.data })
   }
 
+  if (url.pathname === '/api/market/stores') {
+    const rawRad = url.searchParams.get('radius_km')
+    const rad = rawRad ? Number(rawRad) : null
+    const safeRad = rad !== null && Number.isFinite(rad) ? Math.min(Math.max(1, rad), 50) : null
+    if (!isLive) {
+      return sendJson(res, 200, { mode: 'fixture', default_radius_km: 10, last_sync_at: null, stores: [] })
+    }
+    const qs = safeRad !== null ? `?radius_km=${encodeURIComponent(String(safeRad))}` : ''
+    const up = await fetchUpstream(`/internal/shopping/market/stores${qs}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, { mode: 'live', ...up.data })
+  }
+
+  if (url.pathname === '/api/market/compare') {
+    const rawRad = Number(url.searchParams.get('radius_km') || '10')
+    const safeRad = Number.isFinite(rawRad) ? Math.min(Math.max(1, rawRad), 50) : 10
+    const modeParam = (url.searchParams.get('mode') || 'current').toLowerCase() === 'receipt' ? 'receipt' : 'current'
+    const rawRid = url.searchParams.get('receipt_id') || ''
+    if (rawRid && !RECEIPT_ID_RE.test(rawRid)) {
+      return sendJson(res, 400, { error: 'Invalid receipt_id format' })
+    }
+    if (!isLive) {
+      return sendJson(res, 200, {
+        mode: modeParam,
+        radius_km: safeRad,
+        default_radius_km: 10,
+        last_sync_at: null,
+        total_items: 0,
+        mapped_items: 0,
+        unmapped_items: [],
+        stores: [],
+      })
+    }
+    const params = new URLSearchParams({ radius_km: String(safeRad), mode: modeParam })
+    if (rawRid) params.set('receipt_id', rawRid)
+    const up = await fetchUpstream(`/internal/shopping/market/compare?${params.toString()}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, up.data)
+  }
+
+  if (url.pathname === '/api/market/promos') {
+    const rawRad = Number(url.searchParams.get('radius_km') || '10')
+    const safeRad = Number.isFinite(rawRad) ? Math.min(Math.max(1, rawRad), 50) : 10
+    const rawLimit = Number(url.searchParams.get('limit') || '40')
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 200) : 40
+    if (!isLive) {
+      return sendJson(res, 200, { radius_km: safeRad, last_sync_at: null, promos: [] })
+    }
+    const up = await fetchUpstream(
+      `/internal/shopping/market/promos?radius_km=${encodeURIComponent(String(safeRad))}&limit=${limit}`,
+    )
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, up.data)
+  }
+
   return sendJson(res, 404, { error: 'Not found' })
 }
 

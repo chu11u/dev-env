@@ -19,7 +19,7 @@ export function WeekList({ weeks, selectedWeekStart, onSelect }: WeekListProps) 
   return (
     <div className="space-y-2">
       <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
-        שבועות קודמים ({weeks.length})
+        שבועות ({weeks.length})
       </h2>
       <ul className="space-y-2">
         {weeks.map((week) => {
@@ -36,9 +36,16 @@ export function WeekList({ weeks, selectedWeekStart, onSelect }: WeekListProps) 
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-stone-900">
-                    שבוע {formatWeekLabel(week.week_start)}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-stone-900">
+                      שבוע {formatWeekLabel(week.week_start)}
+                    </span>
+                    {week.in_progress && (
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-800">
+                        השבוע
+                      </span>
+                    )}
+                  </div>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
                     {week.bought_count} נקנו
                   </span>
@@ -51,6 +58,14 @@ export function WeekList({ weeks, selectedWeekStart, onSelect }: WeekListProps) 
                     <>
                       <span>·</span>
                       <span>הוסרו: {week.removed_count}</span>
+                    </>
+                  )}
+                  {(week.receipt_total ?? 0) > 0 && (
+                    <>
+                      <span>·</span>
+                      <span className="font-medium text-stone-700">
+                        ₪{(week.receipt_total ?? 0).toFixed(2)}
+                      </span>
                     </>
                   )}
                 </div>

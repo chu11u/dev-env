@@ -23,6 +23,10 @@ export interface WeekSummary {
   leftover_count: number
   queued_count: number
   removed_count: number
+  in_progress?: boolean
+  receipt_count?: number
+  receipt_total?: number
+  receipt_savings?: number
 }
 
 export interface WeekDetail extends WeekSummary {
@@ -118,4 +122,82 @@ export interface DefaultHealthStat {
   weeksBought: number
   weeksSkipped: number
   skipRate: number
+}
+
+export interface MarketCompareLine {
+  name: string
+  barcode: string
+  store_item_name: string
+  quantity: number
+  unit: string
+  unit_price: number
+  shelf_total: number
+  promo_total: number
+  paid_line_total: number | null
+  promo_applied: string | null
+  promos: string[]
+}
+
+export interface MarketCompareStore {
+  chain: string
+  store_id: string
+  chain_name: string
+  store_name: string
+  city_name: string
+  address: string
+  distance_km: number | null
+  last_synced_at: string | null
+  matched_count: number
+  mapped_count: number
+  coverage_pct: number
+  shelf_total: number
+  promo_total: number
+  promo_savings: number
+  comparable_paid_total: number | null
+  delta_vs_paid: number | null
+  missing_items: string[]
+  lines: MarketCompareLine[]
+}
+
+export interface MarketCompareResponse {
+  mode: 'current' | 'receipt'
+  radius_km: number
+  default_radius_km: number
+  last_sync_at: string | null
+  total_items: number
+  mapped_items: number
+  unmapped_items: string[]
+  receipt?: {
+    id: number
+    store: string
+    branch: string
+    receipt_date: string
+    total_amount: number
+    savings: number
+    item_count: number
+  }
+  stores: MarketCompareStore[]
+}
+
+export interface MarketPromo {
+  canonical_name: string
+  barcode: string
+  item_name: string
+  shelf_price: number | null
+  promo_description: string
+  min_qty: number | null
+  discounted_price: number | null
+  end_date: string
+  chain: string
+  chain_name: string
+  store_id: string
+  store_name: string
+  city_name: string
+  distance_km: number | null
+}
+
+export interface MarketPromosResponse {
+  radius_km: number
+  last_sync_at: string | null
+  promos: MarketPromo[]
 }

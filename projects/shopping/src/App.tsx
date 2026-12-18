@@ -5,9 +5,10 @@ import { WeekList } from './components/WeekList'
 import { WeekDetail } from './components/WeekDetail'
 import { InsightsPanel } from './components/InsightsPanel'
 import { PricesPanel } from './components/PricesPanel'
+import { MarketComparePanel } from './components/MarketComparePanel'
 import { ItemHistoryModal } from './components/ItemHistoryModal'
 
-type TabId = 'weeks' | 'insights' | 'prices'
+type TabId = 'weeks' | 'insights' | 'prices' | 'market'
 
 export function App() {
   const [tab, setTab] = useState<TabId>('weeks')
@@ -73,6 +74,7 @@ export function App() {
                   ['weeks', 'שבועות'],
                   ['insights', 'תובנות'],
                   ['prices', 'מחירים'],
+                  ['market', 'השוואת סופרים'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -113,8 +115,10 @@ export function App() {
           </div>
         ) : tab === 'insights' ? (
           <InsightsPanel weeks={weeks} />
-        ) : (
+        ) : tab === 'prices' ? (
           <PricesPanel prices={prices} receipts={receipts} />
+        ) : (
+          <MarketComparePanel receipts={receipts} />
         )}
       </main>
 
