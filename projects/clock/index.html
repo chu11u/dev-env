@@ -7,6 +7,10 @@
          <style>
               * { margin: 0; padding: 0; box-sizing: border-box; }
              body {
+               --accent: #6366f1;
+               --accent-rgb: 99, 102, 241;
+               --accent-light: #818cf8;
+               --accent-text: #60a5fa;
                min-height: 100vh;
                display: flex;
                align-items: center;
@@ -15,50 +19,74 @@
                font-family: 'Courier New', monospace;
                overflow: hidden;
              }
+             body[data-theme="emerald"] {
+               --accent: #10b981;
+               --accent-rgb: 16, 185, 129;
+               --accent-light: #34d399;
+               --accent-text: #6ee7b7;
+             }
+             body[data-theme="amber"] {
+               --accent: #f59e0b;
+               --accent-rgb: 245, 158, 11;
+               --accent-light: #fbbf24;
+               --accent-text: #fcd34d;
+             }
              .container { text-align: center; position: relative; z-index: 1; }
              .header {
                font-size: 2.5rem;
                font-weight: bold;
                color: #e0e7ff;
-               text-shadow: 0 0 10px rgba(99, 102, 241, 0.8), 0 0 20px rgba(99, 102, 241, 0.6), 0 0 30px rgba(99, 102, 241, 0.4);
+               text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.8), 0 0 20px rgba(var(--accent-rgb), 0.6), 0 0 30px rgba(var(--accent-rgb), 0.4);
                margin-bottom: 0.5rem;
                letter-spacing: 0.15rem;
                animation: glow 3s ease-in-out infinite;
              }
              @keyframes glow {
-               0%, 100% { opacity: 1; text-shadow: 0 0 10px rgba(99, 102, 241, 0.8), 0 0 20px rgba(99, 102, 241, 0.6), 0 0 30px rgba(99, 102, 241, 0.4); }
-               50% { opacity: 0.85; text-shadow: 0 0 15px rgba(99, 102, 241, 1), 0 0 30px rgba(99, 102, 241, 0.8), 0 0 45px rgba(99, 102, 241, 0.6); }
+               0%, 100% { opacity: 1; text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.8), 0 0 20px rgba(var(--accent-rgb), 0.6), 0 0 30px rgba(var(--accent-rgb), 0.4); }
+               50% { opacity: 0.85; text-shadow: 0 0 15px rgba(var(--accent-rgb), 1), 0 0 30px rgba(var(--accent-rgb), 0.8), 0 0 45px rgba(var(--accent-rgb), 0.6); }
              }
-             .date { color: #60a5fa; font-size: 1.5rem; margin-bottom: 1rem; opacity: 0.8; }
+             .date { color: var(--accent-text); font-size: 1.5rem; margin-bottom: 1rem; opacity: 0.8; }
              .clock { display: flex; align-items: center; gap: 0.5rem; }
              .time-segment {
                font-size: 8rem;
                font-weight: bold;
                color: #e0e7ff;
-               text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+               text-shadow: 0 0 20px rgba(var(--accent-rgb), 0.5);
              }
              .separator {
                font-size: 8rem;
                font-weight: bold;
-               color: #6366f1;
+               color: var(--accent);
                animation: blink 1s infinite;
              }
              @keyframes blink { 50% { opacity: 0.3; } }
-             .seconds { font-size: 3rem; color: #818cf8; margin-top: 1rem; }
+             .ampm {
+               font-size: 1.5rem;
+               font-weight: bold;
+               color: var(--accent-light);
+               border: 1px solid var(--accent);
+               border-radius: 4px;
+               padding: 0.1rem 0.4rem;
+               align-self: flex-start;
+               margin-top: 1.5rem;
+             }
+             .ampm[hidden] { display: none; }
+             .seconds { font-size: 3rem; color: var(--accent-light); margin-top: 1rem; }
+             .controls { display: flex; justify-content: center; gap: 0.5rem; }
              .toggle-btn {
                margin-top: 1rem;
                padding: 0.5rem 1rem;
                font-family: 'Courier New', monospace;
                font-size: 1rem;
-               background: rgba(99, 102, 241, 0.2);
+               background: rgba(var(--accent-rgb), 0.2);
                color: #e0e7ff;
-               border: 1px solid #6366f1;
+               border: 1px solid var(--accent);
                border-radius: 4px;
                cursor: pointer;
                transition: all 0.2s;
              }
              .toggle-btn:hover {
-               background: rgba(99, 102, 241, 0.4);
+               background: rgba(var(--accent-rgb), 0.4);
              }
              .particles {
                position: absolute;
@@ -70,7 +98,7 @@
              .particle {
                position: absolute;
                width: 4px; height: 4px;
-               background: #6366f1;
+               background: var(--accent);
                border-radius: 50%;
                animation: float linear infinite;
                opacity: 0.3;
@@ -92,13 +120,33 @@
                  <span class="time-segment" id="hours">00</span>
                  <span class="separator">:</span>
                  <span class="time-segment" id="minutes">00</span>
+                 <span class="ampm" id="ampm" hidden>AM</span>
              </div>
              <div class="seconds" id="seconds">00</div>
-             <button id="format-toggle" class="toggle-btn">24h</button>
+             <div class="controls">
+                 <button id="format-toggle" class="toggle-btn">24h</button>
+                 <button id="theme-toggle" class="toggle-btn">Indigo</button>
+             </div>
          </div>
          <script>
             let is24h = localStorage.getItem('clockFormat') !== '12h';
             const toggleBtn = document.getElementById('format-toggle');
+            const themeBtn = document.getElementById('theme-toggle');
+            const themes = ['indigo', 'emerald', 'amber'];
+            const themeNames = { indigo: 'Indigo', emerald: 'Emerald', amber: 'Amber' };
+            let theme = localStorage.getItem('clockTheme');
+            if (!themes.includes(theme)) theme = 'indigo';
+            
+            function applyTheme() {
+                document.body.dataset.theme = theme;
+                themeBtn.textContent = themeNames[theme];
+            }
+            
+            function toggleTheme() {
+                theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+                localStorage.setItem('clockTheme', theme);
+                applyTheme();
+            }
             
             function updateClock() {
                 const now = new Date();
@@ -114,6 +162,10 @@
                     hours = now.getHours() % 12 || 12;
                 }
                 
+                const ampm = document.getElementById('ampm');
+                ampm.hidden = is24h;
+                ampm.textContent = now.getHours() < 12 ? 'AM' : 'PM';
+                
                 document.getElementById('hours').textContent = String(hours).padStart(2, '0');
                 document.getElementById('minutes').textContent = String(now.getMinutes()).padStart(2, '0');
                 document.getElementById('seconds').textContent = String(now.getSeconds()).padStart(2, '0');
@@ -128,6 +180,8 @@
             
             toggleBtn.textContent = is24h ? '24h' : '12h';
             toggleBtn.addEventListener('click', toggleFormat);
+            themeBtn.addEventListener('click', toggleTheme);
+            applyTheme();
             
             function createParticles() {
                 const container = document.getElementById('particles');
