@@ -2,12 +2,106 @@ import type {
   CadenceStat,
   DefaultHealthStat,
   OverviewStats,
+  PriceEntry,
   TopItemStat,
   WeekDetail,
+  WeekItem,
 } from '../types/shopping'
 
 export function normalizeItemKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('he-IL')
+}
+
+function priceWeekKey(entry: PriceEntry): string | null {
+  const key = entry.week_start ?? entry.receipt_date ?? null
+  return key && key.trim() ? key.trim() : null
+}
+
+function weekStartMatches(weekStart: string, priceKey: string): boolean {
+  if (weekStart === priceKey) return true
+  return weekStart.startsWith(priceKey)
+}
+
+function priceEntryToWeekItem(entry: PriceEntry): WeekItem {
+  const specification = [entry.quantity, entry.unit].filter(Boolean).join(' ').trim()
+  return {
+    name: entry.name,
+    specification,
+    list: 'קניות',
+    source: entry.planned ? 'default' : 'bring_manual',
+    event_at: entry.recorded_at ?? null,
+  }
+}
+
+function emptyWeekDetail(weekStart: string): WeekDetail {
+  return {
+    week_start: weekStart,
+    snapshot_at: 0,
+    bought_count: 0,
+    leftover_count: 0,
+    queued_count: 0,
+    removed_count: 0,
+    bought: [],
+    leftover: [],
+    queued: [],
+    removed: [],
+  }
+}
+
+/**
+ * Merge receipt price lines into weekly bought lists for Insights analytics.
+ * Skips receipt lines whose normalized name already appears in that week's Bring! bought list.
+ */
+export function mergeWeeksWithPrices(weeks: WeekDetail[], prices: PriceEntry[]): WeekDetail[] {
+  if (prices.length === 0) {
+    return [...weeks].sort((a, b) => b.week_start.localeCompare(a.week_start))
+  }
+
+  const byWeekStart = new Map<string, WeekDetail>()
+  const initialBringBoughtKeys = new Map<string, Set<string>>()
+
+  for (const week of weeks) {
+    byWeekStart.set(week.week_start, {
+      ...week,
+      bought: [...week.bought],
+      leftover: [...week.leftover],
+      queued: [...week.queued],
+      removed: [...week.removed],
+    })
+    initialBringBoughtKeys.set(
+      week.week_start,
+      new Set(week.bought.map((item) => normalizeItemKey(item.name))),
+    )
+  }
+
+  function resolveMapKey(priceKey: string): string {
+    for (const weekStart of byWeekStart.keys()) {
+      if (weekStartMatches(weekStart, priceKey)) return weekStart
+    }
+    return priceKey
+  }
+
+  for (const entry of prices) {
+    const priceKey = priceWeekKey(entry)
+    if (!priceKey) continue
+
+    const mapKey = resolveMapKey(priceKey)
+    let week = byWeekStart.get(mapKey)
+    if (!week) {
+      week = emptyWeekDetail(mapKey)
+      byWeekStart.set(mapKey, week)
+      initialBringBoughtKeys.set(mapKey, new Set())
+    }
+
+    const bringKeys = initialBringBoughtKeys.get(mapKey)!
+    const itemKey = normalizeItemKey(entry.name)
+    if (bringKeys.has(itemKey)) continue
+
+    week.bought.push(priceEntryToWeekItem(entry))
+    week.bought_count = week.bought.length
+  }
+
+  return [...byWeekStart.values()].sort((a, b) => b.week_start.localeCompare(a.week_start))
 }
 
 export function computeOverviewStats(weeks: WeekDetail[]): OverviewStats {
