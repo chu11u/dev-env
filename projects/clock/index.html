@@ -103,6 +103,7 @@
                animation: float linear infinite;
                opacity: 0.3;
              }
+             .particles.paused .particle { animation-play-state: paused; }
              @keyframes float {
                 0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
                 10% { opacity: 0.3; }
@@ -126,12 +127,16 @@
              <div class="controls">
                  <button id="format-toggle" class="toggle-btn">24h</button>
                  <button id="theme-toggle" class="toggle-btn">Indigo</button>
+                 <button id="particles-toggle" class="toggle-btn">Pause</button>
              </div>
          </div>
          <script>
             let is24h = localStorage.getItem('clockFormat') !== '12h';
             const toggleBtn = document.getElementById('format-toggle');
             const themeBtn = document.getElementById('theme-toggle');
+            const particlesBtn = document.getElementById('particles-toggle');
+            const particles = document.getElementById('particles');
+            let particlesPaused = localStorage.getItem('clockParticlesPaused') === 'true';
             const themes = ['indigo', 'emerald', 'amber'];
             const themeNames = { indigo: 'Indigo', emerald: 'Emerald', amber: 'Amber' };
             let theme = localStorage.getItem('clockTheme');
@@ -146,6 +151,17 @@
                 theme = themes[(themes.indexOf(theme) + 1) % themes.length];
                 localStorage.setItem('clockTheme', theme);
                 applyTheme();
+            }
+
+            function applyParticlesState() {
+                particles.classList.toggle('paused', particlesPaused);
+                particlesBtn.textContent = particlesPaused ? 'Resume' : 'Pause';
+            }
+
+            function toggleParticles() {
+                particlesPaused = !particlesPaused;
+                localStorage.setItem('clockParticlesPaused', String(particlesPaused));
+                applyParticlesState();
             }
             
             function updateClock() {
@@ -181,7 +197,9 @@
             toggleBtn.textContent = is24h ? '24h' : '12h';
             toggleBtn.addEventListener('click', toggleFormat);
             themeBtn.addEventListener('click', toggleTheme);
+            particlesBtn.addEventListener('click', toggleParticles);
             applyTheme();
+            applyParticlesState();
             
             function createParticles() {
                 const container = document.getElementById('particles');
