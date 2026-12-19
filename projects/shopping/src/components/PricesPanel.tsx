@@ -10,6 +10,24 @@ interface PricesPanelProps {
 
 type PlanFilter = 'all' | 'planned' | 'unplanned'
 type ViewMode = 'grouped' | 'rows'
+type SortKey =
+  | 'most_bought'
+  | 'price_desc'
+  | 'price_asc'
+  | 'total_spend_desc'
+  | 'price_jump_desc'
+  | 'recent'
+  | 'name_asc'
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'most_bought', label: 'הכי נקנים' },
+  { value: 'price_desc', label: 'מחיר: גבוה לנמוך' },
+  { value: 'price_asc', label: 'מחיר: נמוך לגבוה' },
+  { value: 'total_spend_desc', label: 'סה״כ הוצאה (גבוה לנמוך)' },
+  { value: 'price_jump_desc', label: 'התייקרות גדולה ביותר' },
+  { value: 'recent', label: 'אחרון שנקנה' },
+  { value: 'name_asc', label: 'שם (א-ת)' },
+]
 
 interface ProductGroup {
   key: string
@@ -21,6 +39,7 @@ interface ProductGroup {
   minStore: string
   maxPrice: number
   trendPct: number | null
+  totalSpent: number
 }
 
 function formatUnit(unit: string): string {
@@ -33,6 +52,93 @@ function netUnitOf(row: PriceEntry): number {
   return row.net_unit_price ?? row.price
 }
 
+function lineTotalOf(row: PriceEntry): number {
+  return row.line_total ?? row.price
+}
+
+function rowKeyOf(row: PriceEntry): string {
+  return row.item_key || row.name.trim().toLocaleLowerCase('he-IL')
+}
+
+function compareHe(a: string, b: string): number {
+  return a.localeCompare(b, 'he-IL')
+}
+
+function compareRecentRows(a: PriceEntry, b: PriceEntry): number {
+  const da = a.receipt_date || ''
+  const db = b.receipt_date || ''
+  if (da !== db) return db.localeCompare(da)
+  return (b.recorded_at || 0) - (a.recorded_at || 0)
+}
+
+function sortGroups(groups: ProductGroup[], sortKey: SortKey): ProductGroup[] {
+  const out = [...groups]
+  const byName = (a: ProductGroup, b: ProductGroup) => compareHe(a.name, b.name)
+  const byCount = (a: ProductGroup, b: ProductGroup) => b.entries.length - a.entries.length
+  out.sort((a, b) => {
+    switch (sortKey) {
+      case 'price_desc':
+        return netUnitOf(b.latest) - netUnitOf(a.latest) || byName(a, b)
+      case 'price_asc':
+        return netUnitOf(a.latest) - netUnitOf(b.latest) || byName(a, b)
+      case 'total_spend_desc':
+        return b.totalSpent - a.totalSpent || byName(a, b)
+      case 'price_jump_desc': {
+        if (a.trendPct === null && b.trendPct === null) return byName(a, b)
+        if (a.trendPct === null) return 1
+        if (b.trendPct === null) return -1
+        return b.trendPct - a.trendPct || byName(a, b)
+      }
+      case 'recent':
+        return compareRecentRows(a.latest, b.latest) || byName(a, b)
+      case 'name_asc':
+        return byName(a, b)
+      case 'most_bought':
+      default:
+        return byCount(a, b) || byName(a, b)
+    }
+  })
+  return out
+}
+
+function sortRows(rows: PriceEntry[], sortKey: SortKey): PriceEntry[] {
+  const out = [...rows]
+  const byName = (a: PriceEntry, b: PriceEntry) => compareHe(a.name, b.name)
+  const counts = new Map<string, number>()
+  if (sortKey === 'most_bought') {
+    for (const r of rows) {
+      const k = rowKeyOf(r)
+      counts.set(k, (counts.get(k) ?? 0) + 1)
+    }
+  }
+  out.sort((a, b) => {
+    switch (sortKey) {
+      case 'price_desc':
+        return netUnitOf(b) - netUnitOf(a) || byName(a, b)
+      case 'price_asc':
+        return netUnitOf(a) - netUnitOf(b) || byName(a, b)
+      case 'total_spend_desc':
+        return lineTotalOf(b) - lineTotalOf(a) || byName(a, b)
+      case 'price_jump_desc':
+        return (b.discount ?? 0) - (a.discount ?? 0) || byName(a, b)
+      case 'recent':
+        return compareRecentRows(a, b) || byName(a, b)
+      case 'name_asc':
+        return byName(a, b)
+      case 'most_bought':
+      default: {
+        const ka = rowKeyOf(a)
+        const kb = rowKeyOf(b)
+        const diff = (counts.get(kb) ?? 0) - (counts.get(ka) ?? 0)
+        if (diff !== 0) return diff
+        if (ka !== kb) return byName(a, b) || ka.localeCompare(kb)
+        return compareRecentRows(a, b)
+      }
+    }
+  })
+  return out
+}
+
 export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProps) {
   const [selectedReceiptId, setSelectedReceiptId] = useState<number | null>(null)
   const [editingReceiptId, setEditingReceiptId] = useState<number | null>(null)
@@ -40,6 +146,7 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
   const [query, setQuery] = useState('')
+  const [sortKey, setSortKey] = useState<SortKey>('most_bought')
 
   const knownStores = useMemo(() => {
     const base = [
@@ -82,26 +189,23 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
   const grouped = useMemo<ProductGroup[]>(() => {
     const map = new Map<string, PriceEntry[]>()
     for (const row of filtered) {
-      const k = row.item_key || row.name.trim().toLocaleLowerCase('he-IL')
+      const k = rowKeyOf(row)
       const arr = map.get(k)
       if (arr) arr.push(row)
       else map.set(k, [row])
     }
     const out: ProductGroup[] = []
     for (const [key, arr] of map.entries()) {
-      const sorted = [...arr].sort((a, b) => {
-        const da = a.receipt_date || ''
-        const db = b.receipt_date || ''
-        if (da !== db) return db.localeCompare(da)
-        return (b.recorded_at || 0) - (a.recorded_at || 0)
-      })
+      const sorted = [...arr].sort(compareRecentRows)
       const latest = sorted[0]
       let minEntry = sorted[0]
       let maxPrice = netUnitOf(sorted[0])
+      let totalSpent = 0
       for (const e of sorted) {
         const p = netUnitOf(e)
         if (p < netUnitOf(minEntry)) minEntry = e
         if (p > maxPrice) maxPrice = p
+        totalSpent += lineTotalOf(e)
       }
       // Compare latest against most recent prior trip (if any)
       let trendPct: number | null = null
@@ -125,15 +229,13 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
         minStore: minEntry.store,
         maxPrice,
         trendPct,
+        totalSpent,
       })
     }
-    // Sort: multi-purchase items first (most useful for comparison), then Hebrew alphabetical
-    out.sort((a, b) => {
-      if (a.entries.length !== b.entries.length) return b.entries.length - a.entries.length
-      return a.name.localeCompare(b.name, 'he-IL')
-    })
-    return out
-  }, [filtered])
+    return sortGroups(out, sortKey)
+  }, [filtered, sortKey])
+
+  const sortedRows = useMemo(() => sortRows(filtered, sortKey), [filtered, sortKey])
 
   const effectiveView: ViewMode = selectedReceiptId !== null ? 'rows' : viewMode
 
@@ -302,13 +404,30 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
             </div>
           </div>
 
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="חיפוש מוצר, חנות או ברקוד..."
-            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none sm:w-64"
-          />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label dir="rtl" className="flex items-center gap-1.5 text-xs font-medium text-stone-600">
+              <span>מיון:</span>
+              <select
+                dir="rtl"
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value as SortKey)}
+                className="rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="חיפוש מוצר, חנות או ברקוד..."
+              className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none sm:w-64"
+            />
+          </div>
         </div>
 
         {effectiveView === 'grouped' ? (
@@ -317,6 +436,7 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
               const expanded = expandedKey === g.key
               const latestPrice = netUnitOf(g.latest)
               const hasRange = g.maxPrice - g.minPrice >= 0.05
+              const showTotal = g.entries.length > 1 || sortKey === 'total_spend_desc'
               return (
                 <div key={g.key} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
                   <button
@@ -353,6 +473,14 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
                         ) : (
                           <>
                             אחרון: {g.latest.store} · {g.latest.receipt_date}
+                          </>
+                        )}
+                        {showTotal && (
+                          <>
+                            {' · '}
+                            <span className="font-medium text-stone-700">
+                              סה״כ ₪{g.totalSpent.toFixed(2)}
+                            </span>
                           </>
                         )}
                       </div>
@@ -399,7 +527,7 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
                                 ₪{netUnitOf(e).toFixed(2)}
                               </td>
                               <td className="py-1.5 text-stone-700">
-                                ₪{(e.line_total ?? e.price).toFixed(2)}
+                                ₪{lineTotalOf(e).toFixed(2)}
                               </td>
                             </tr>
                           ))}
@@ -430,11 +558,11 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {filtered.map((row, idx) => {
+                {sortedRows.map((row, idx) => {
                   const netUnit = netUnitOf(row)
                   const listUnit = row.list_unit_price ?? netUnit
                   const hasPromo = (row.discount ?? 0) > 0 && listUnit > netUnit
-                  const lineTotal = row.line_total ?? row.price
+                  const lineTotal = lineTotalOf(row)
                   return (
                     <tr key={`${row.item_key}-${row.receipt_id ?? 0}-${idx}`} className="hover:bg-stone-50/70">
                       <td className="px-4 py-3">
@@ -481,7 +609,7 @@ export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProp
                     </tr>
                   )
                 })}
-                {filtered.length === 0 && (
+                {sortedRows.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-400">
                       לא נמצאו שורות תואמות לחיפוש.
