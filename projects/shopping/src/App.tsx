@@ -21,6 +21,8 @@ export function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [refreshTick, setRefreshTick] = useState(0)
+
   useEffect(() => {
     let cancelled = false
     async function load() {
@@ -50,7 +52,7 @@ export function App() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [refreshTick])
 
   const selectedWeek = weeks.find((w) => w.week_start === selectedWeekStart) ?? null
 
@@ -116,7 +118,11 @@ export function App() {
         ) : tab === 'insights' ? (
           <InsightsPanel weeks={weeks} />
         ) : tab === 'prices' ? (
-          <PricesPanel prices={prices} receipts={receipts} />
+          <PricesPanel
+            prices={prices}
+            receipts={receipts}
+            onDataChanged={() => setRefreshTick((t) => t + 1)}
+          />
         ) : (
           <MarketComparePanel receipts={receipts} />
         )}

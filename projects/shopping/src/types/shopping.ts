@@ -73,7 +73,12 @@ export interface ReceiptSummary {
   unplanned_total: number
   math_diff: number
   source: string
+  media_files?: string[]
   created_at: number
+}
+
+export interface ReceiptDetail extends ReceiptSummary {
+  items: PriceEntry[]
 }
 
 export interface HistoryResponse {

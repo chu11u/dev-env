@@ -1,12 +1,27 @@
 import { useMemo, useState } from 'react'
 import type { PriceEntry, ReceiptSummary } from '../types/shopping'
+import { ReceiptEditorModal } from './ReceiptEditorModal'
 
 interface PricesPanelProps {
   prices: PriceEntry[]
   receipts: ReceiptSummary[]
+  onDataChanged: () => void
 }
 
 type PlanFilter = 'all' | 'planned' | 'unplanned'
+type ViewMode = 'grouped' | 'rows'
+
+interface ProductGroup {
+  key: string
+  name: string
+  unit: string
+  entries: PriceEntry[]
+  latest: PriceEntry
+  minPrice: number
+  minStore: string
+  maxPrice: number
+  trendPct: number | null
+}
 
 function formatUnit(unit: string): string {
   if (unit === 'kg') return 'ק״ג'
@@ -14,10 +29,41 @@ function formatUnit(unit: string): string {
   return unit
 }
 
-export function PricesPanel({ prices, receipts }: PricesPanelProps) {
+function netUnitOf(row: PriceEntry): number {
+  return row.net_unit_price ?? row.price
+}
+
+export function PricesPanel({ prices, receipts, onDataChanged }: PricesPanelProps) {
   const [selectedReceiptId, setSelectedReceiptId] = useState<number | null>(null)
+  const [editingReceiptId, setEditingReceiptId] = useState<number | null>(null)
+  const [viewMode, setViewMode] = useState<ViewMode>('grouped')
+  const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
   const [query, setQuery] = useState('')
+
+  const knownStores = useMemo(() => {
+    const base = [
+      'תלם מרקט',
+      'רמי לוי שיווק השקמה',
+      'קשת טעמים',
+      'אושר עד',
+      'יוחננוף',
+      'חצי חינם',
+      'שופרסל',
+      'היפר דודו',
+      'פרש מרקט',
+      'ויקטורי',
+      'קרפור',
+    ]
+    const seen = new Set(base)
+    for (const r of receipts) {
+      if (r.store && !seen.has(r.store)) {
+        seen.add(r.store)
+        base.push(r.store)
+      }
+    }
+    return base
+  }, [receipts])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('he-IL')
@@ -32,6 +78,64 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
       return true
     })
   }, [prices, selectedReceiptId, planFilter, query])
+
+  const grouped = useMemo<ProductGroup[]>(() => {
+    const map = new Map<string, PriceEntry[]>()
+    for (const row of filtered) {
+      const k = row.item_key || row.name.trim().toLocaleLowerCase('he-IL')
+      const arr = map.get(k)
+      if (arr) arr.push(row)
+      else map.set(k, [row])
+    }
+    const out: ProductGroup[] = []
+    for (const [key, arr] of map.entries()) {
+      const sorted = [...arr].sort((a, b) => {
+        const da = a.receipt_date || ''
+        const db = b.receipt_date || ''
+        if (da !== db) return db.localeCompare(da)
+        return (b.recorded_at || 0) - (a.recorded_at || 0)
+      })
+      const latest = sorted[0]
+      let minEntry = sorted[0]
+      let maxPrice = netUnitOf(sorted[0])
+      for (const e of sorted) {
+        const p = netUnitOf(e)
+        if (p < netUnitOf(minEntry)) minEntry = e
+        if (p > maxPrice) maxPrice = p
+      }
+      // Compare latest against most recent prior trip (if any)
+      let trendPct: number | null = null
+      const prev = sorted.find(
+        (e) =>
+          (e.receipt_id !== latest.receipt_id || e.receipt_date !== latest.receipt_date) &&
+          netUnitOf(e) > 0,
+      )
+      if (prev) {
+        const pPrev = netUnitOf(prev)
+        const pCur = netUnitOf(latest)
+        trendPct = Math.round(((pCur - pPrev) / pPrev) * 100)
+      }
+      out.push({
+        key,
+        name: latest.name,
+        unit: latest.unit,
+        entries: sorted,
+        latest,
+        minPrice: netUnitOf(minEntry),
+        minStore: minEntry.store,
+        maxPrice,
+        trendPct,
+      })
+    }
+    // Sort: multi-purchase items first (most useful for comparison), then Hebrew alphabetical
+    out.sort((a, b) => {
+      if (a.entries.length !== b.entries.length) return b.entries.length - a.entries.length
+      return a.name.localeCompare(b.name, 'he-IL')
+    })
+    return out
+  }, [filtered])
+
+  const effectiveView: ViewMode = selectedReceiptId !== null ? 'rows' : viewMode
 
   if (prices.length === 0 && receipts.length === 0) {
     return (
@@ -57,7 +161,7 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
                 onClick={() => setSelectedReceiptId(null)}
                 className="text-xs font-medium text-emerald-700 hover:underline"
               >
-                הצג את כל הקבלות
+                הצג את כל המוצרים (מקובץ)
               </button>
             )}
           </div>
@@ -67,12 +171,20 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
               const plannedPct =
                 rec.total_amount > 0 ? Math.round((rec.planned_total / rec.total_amount) * 100) : 0
               const unplannedPct = Math.max(0, 100 - plannedPct)
+              const hasDiff = Math.abs(rec.math_diff || 0) > 0.5
               return (
-                <button
+                <div
                   key={rec.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedReceiptId(active ? null : rec.id)}
-                  className={`rounded-2xl border p-4 text-right transition ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSelectedReceiptId(active ? null : rec.id)
+                    }
+                  }}
+                  className={`cursor-pointer rounded-2xl border p-4 text-right transition ${
                     active
                       ? 'border-emerald-500 bg-emerald-50/50 shadow-xs'
                       : 'border-stone-200 bg-white hover:border-stone-300'
@@ -80,24 +192,43 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-stone-900">
-                        {rec.store}
-                        {rec.branch ? ` · ${rec.branch}` : ''}
+                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-stone-900">
+                        <span>
+                          {rec.store}
+                          {rec.branch ? ` · ${rec.branch}` : ''}
+                        </span>
+                        {hasDiff && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                            הפרש ₪{rec.math_diff.toFixed(2)}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 text-xs text-stone-500">
                         {rec.receipt_date || rec.week_start.slice(0, 10)}
                         {rec.receipt_no ? ` · קבלה #${rec.receipt_no}` : ''} · {rec.item_count} שורות
                       </div>
                     </div>
-                    <div className="text-left">
+                    <div className="flex flex-col items-end gap-1 text-left">
                       <div className="text-lg font-bold text-stone-900">
                         ₪{rec.total_amount.toFixed(2)}
                       </div>
-                      {rec.savings > 0 && (
-                        <div className="text-xs font-medium text-emerald-700">
-                          חיסכון ₪{rec.savings.toFixed(2)}
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {rec.savings > 0 && (
+                          <span className="text-xs font-medium text-emerald-700">
+                            חיסכון ₪{rec.savings.toFixed(2)}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setEditingReceiptId(rec.id)
+                          }}
+                          className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+                        >
+                          ערוך
+                        </button>
+                      </div>
                     </div>
                   </div>
                   <div className="mt-3">
@@ -106,17 +237,11 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
                       <span>לא ברשימה: ₪{rec.unplanned_total.toFixed(2)} ({unplannedPct}%)</span>
                     </div>
                     <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-stone-200">
-                      <div
-                        className="bg-emerald-500"
-                        style={{ width: `${plannedPct}%` }}
-                      />
-                      <div
-                        className="bg-amber-400"
-                        style={{ width: `${unplannedPct}%` }}
-                      />
+                      <div className="bg-emerald-500" style={{ width: `${plannedPct}%` }} />
+                      <div className="bg-amber-400" style={{ width: `${unplannedPct}%` }} />
                     </div>
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -125,28 +250,58 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex rounded-xl bg-stone-100 p-1 text-xs">
-            {(
-              [
-                ['all', `הכל (${prices.length})`],
-                ['planned', 'מתוכנן'],
-                ['unplanned', 'לא ברשימה'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setPlanFilter(id)}
-                className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                  planFilter === id
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedReceiptId === null && (
+              <div className="flex rounded-xl bg-stone-100 p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grouped')}
+                  className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                    viewMode === 'grouped'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  לפי מוצר ({grouped.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('rows')}
+                  className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                    viewMode === 'rows'
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  כל השורות ({filtered.length})
+                </button>
+              </div>
+            )}
+
+            <div className="flex rounded-xl bg-stone-100 p-1 text-xs">
+              {(
+                [
+                  ['all', 'הכל'],
+                  ['planned', 'מתוכנן'],
+                  ['unplanned', 'לא ברשימה'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPlanFilter(id)}
+                  className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                    planFilter === id
+                      ? 'bg-white text-stone-900 shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
+
           <input
             type="search"
             value={query}
@@ -156,81 +311,200 @@ export function PricesPanel({ prices, receipts }: PricesPanelProps) {
           />
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-          <table className="w-full text-right text-sm">
-            <thead className="bg-stone-50 text-xs text-stone-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">מוצר</th>
-                <th className="px-4 py-3 font-medium">כמות</th>
-                <th className="px-4 py-3 font-medium">מחיר ליחידה (נטו)</th>
-                <th className="px-4 py-3 font-medium">סה״כ שורה</th>
-                <th className="px-4 py-3 font-medium">סטטוס</th>
-                <th className="px-4 py-3 font-medium">חנות / תאריך</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filtered.map((row, idx) => {
-                const netUnit = row.net_unit_price ?? row.price
-                const listUnit = row.list_unit_price ?? netUnit
-                const hasPromo = (row.discount ?? 0) > 0 && listUnit > netUnit
-                const lineTotal = row.line_total ?? row.price
-                return (
-                  <tr key={`${row.item_key}-${row.receipt_id ?? 0}-${idx}`} className="hover:bg-stone-50/70">
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-stone-900">{row.name}</div>
-                      {row.receipt_name && row.receipt_name !== row.name && (
-                        <div className="text-xs text-stone-400">{row.receipt_name}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-stone-600">
-                      {[row.quantity, formatUnit(row.unit)].filter(Boolean).join(' ') || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-stone-700">
-                      <span className="font-medium">₪{netUnit.toFixed(2)}</span>
-                      {row.unit && <span className="text-xs text-stone-400">/{formatUnit(row.unit)}</span>}
-                      {hasPromo && (
-                        <span className="mr-1.5 text-xs text-stone-400 line-through">
-                          ₪{listUnit.toFixed(2)}
+        {effectiveView === 'grouped' ? (
+          <div className="space-y-2">
+            {grouped.map((g) => {
+              const expanded = expandedKey === g.key
+              const latestPrice = netUnitOf(g.latest)
+              const hasRange = g.maxPrice - g.minPrice >= 0.05
+              return (
+                <div key={g.key} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedKey(expanded ? null : g.key)}
+                    className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-right hover:bg-stone-50/70"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-stone-900">{g.name}</span>
+                        {g.entries.length > 1 && (
+                          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                            ×{g.entries.length}
+                          </span>
+                        )}
+                        {g.trendPct !== null && g.trendPct !== 0 && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                              g.trendPct < 0
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}
+                          >
+                            {g.trendPct < 0 ? '↓' : '↑'} {Math.abs(g.trendPct)}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-stone-500">
+                        {hasRange ? (
+                          <>
+                            טווח: ₪{g.minPrice.toFixed(2)}–₪{g.maxPrice.toFixed(2)} · הכי זול:{' '}
+                            <span className="font-medium text-emerald-700">{g.minStore}</span>
+                          </>
+                        ) : (
+                          <>
+                            אחרון: {g.latest.store} · {g.latest.receipt_date}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-left">
+                      <div className="font-bold text-stone-900">
+                        ₪{latestPrice.toFixed(2)}
+                        {g.unit && (
+                          <span className="text-xs font-normal text-stone-400">
+                            /{formatUnit(g.unit)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-stone-400">
+                        {g.latest.store} · {g.latest.receipt_date}
+                      </div>
+                    </div>
+                  </button>
+
+                  {expanded && (
+                    <div className="border-t border-stone-100 bg-stone-50/50 px-4 py-2.5">
+                      <table className="w-full text-right text-xs">
+                        <thead className="text-stone-400">
+                          <tr>
+                            <th className="py-1 font-medium">תאריך</th>
+                            <th className="py-1 font-medium">חנות</th>
+                            <th className="py-1 font-medium">שם בקבלה</th>
+                            <th className="py-1 font-medium">כמות</th>
+                            <th className="py-1 font-medium">נטו ליח׳</th>
+                            <th className="py-1 font-medium">סה״כ</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                          {g.entries.map((e, idx) => (
+                            <tr key={`${e.receipt_id ?? 0}-${idx}`}>
+                              <td className="py-1.5 text-stone-600">{e.receipt_date || '—'}</td>
+                              <td className="py-1.5 font-medium text-stone-800">{e.store || '—'}</td>
+                              <td className="py-1.5 text-stone-500">{e.receipt_name || e.name}</td>
+                              <td className="py-1.5 text-stone-600">
+                                {[e.quantity, formatUnit(e.unit)].filter(Boolean).join(' ')}
+                              </td>
+                              <td className="py-1.5 font-semibold text-stone-900">
+                                ₪{netUnitOf(e).toFixed(2)}
+                              </td>
+                              <td className="py-1.5 text-stone-700">
+                                ₪{(e.line_total ?? e.price).toFixed(2)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+            {grouped.length === 0 && (
+              <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-400">
+                לא נמצאו מוצרים תואמים לחיפוש.
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+            <table className="w-full text-right text-sm">
+              <thead className="bg-stone-50 text-xs text-stone-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">מוצר</th>
+                  <th className="px-4 py-3 font-medium">כמות</th>
+                  <th className="px-4 py-3 font-medium">מחיר ליחידה (נטו)</th>
+                  <th className="px-4 py-3 font-medium">סה״כ שורה</th>
+                  <th className="px-4 py-3 font-medium">סטטוס</th>
+                  <th className="px-4 py-3 font-medium">חנות / תאריך</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {filtered.map((row, idx) => {
+                  const netUnit = netUnitOf(row)
+                  const listUnit = row.list_unit_price ?? netUnit
+                  const hasPromo = (row.discount ?? 0) > 0 && listUnit > netUnit
+                  const lineTotal = row.line_total ?? row.price
+                  return (
+                    <tr key={`${row.item_key}-${row.receipt_id ?? 0}-${idx}`} className="hover:bg-stone-50/70">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-stone-900">{row.name}</div>
+                        {row.receipt_name && row.receipt_name !== row.name && (
+                          <div className="text-xs text-stone-400">{row.receipt_name}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-stone-600">
+                        {[row.quantity, formatUnit(row.unit)].filter(Boolean).join(' ') || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-stone-700">
+                        <span className="font-medium">₪{netUnit.toFixed(2)}</span>
+                        {row.unit && <span className="text-xs text-stone-400">/{formatUnit(row.unit)}</span>}
+                        {hasPromo && (
+                          <span className="mr-1.5 text-xs text-stone-400 line-through">
+                            ₪{listUnit.toFixed(2)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-stone-900">
+                        ₪{lineTotal.toFixed(2)}
+                        {(row.discount ?? 0) > 0 && (
+                          <div className="text-xs font-normal text-emerald-700">
+                            -₪{(row.discount ?? 0).toFixed(2)}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            row.planned
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          {row.planned ? 'מתוכנן' : 'לא ברשימה'}
                         </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-stone-900">
-                      ₪{lineTotal.toFixed(2)}
-                      {(row.discount ?? 0) > 0 && (
-                        <div className="text-xs font-normal text-emerald-700">
-                          -₪{(row.discount ?? 0).toFixed(2)}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          row.planned
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-800'
-                        }`}
-                      >
-                        {row.planned ? 'מתוכנן' : 'לא ברשימה'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-stone-500">
-                      <div>{row.store || '—'}</div>
-                      <div>{row.receipt_date || ''}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-stone-500">
+                        <div>{row.store || '—'}</div>
+                        <div>{row.receipt_date || ''}</div>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-400">
+                      לא נמצאו שורות תואמות לחיפוש.
                     </td>
                   </tr>
-                )
-              })}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-stone-400">
-                    לא נמצאו שורות תואמות לחיפוש.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
+
+      {editingReceiptId !== null && (
+        <ReceiptEditorModal
+          receiptId={editingReceiptId}
+          knownStores={knownStores}
+          onClose={() => setEditingReceiptId(null)}
+          onSaved={() => {
+            setEditingReceiptId(null)
+            onDataChanged()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -3,6 +3,7 @@ import type {
   MarketCompareResponse,
   MarketPromosResponse,
   PricesResponse,
+  ReceiptDetail,
   ReceiptsResponse,
   WeekDetail,
 } from '../types/shopping'
@@ -37,6 +38,56 @@ export async function fetchReceipts(limit = 52): Promise<ReceiptsResponse> {
     throw new Error(`Failed to load receipts (${res.status})`)
   }
   return (await res.json()) as ReceiptsResponse
+}
+
+export async function fetchReceiptDetail(id: number): Promise<ReceiptDetail> {
+  const res = await fetch(`/api/receipts/${encodeURIComponent(String(id))}`)
+  if (!res.ok) {
+    throw new Error(`Failed to load receipt (${res.status})`)
+  }
+  return (await res.json()) as ReceiptDetail
+}
+
+export async function updateReceipt(
+  id: number,
+  payload: {
+    store: string
+    branch: string
+    receipt_no: string
+    receipt_date: string
+    total_amount: number
+    savings: number
+    items: Array<{
+      name: string
+      receipt_name: string
+      barcode: string
+      quantity: number
+      unit: 'unit' | 'kg'
+      list_unit_price: number
+      line_total: number
+      discount: number
+      planned: boolean
+    }>
+  },
+): Promise<ReceiptDetail> {
+  const res = await fetch(`/api/receipts/${encodeURIComponent(String(id))}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to save receipt (${res.status})`)
+  }
+  return (await res.json()) as ReceiptDetail
+}
+
+export async function deleteReceipt(id: number): Promise<void> {
+  const res = await fetch(`/api/receipts/${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to delete receipt (${res.status})`)
+  }
 }
 
 export async function fetchMarketCompare(

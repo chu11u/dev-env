@@ -14,6 +14,8 @@ const UPSTREAM_TIMEOUT_MS = 8000
 
 const WEEK_START_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/
 const RECEIPT_ID_RE = /^\d{1,9}$/
+const MEDIA_IDX_RE = /^\d{1,2}$/
+const MAX_BODY_BYTES = 256 * 1024
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -53,15 +55,41 @@ function sendJson(res, status, data, extraHeaders = {}) {
   res.end(body)
 }
 
-async function fetchUpstream(upstreamPath) {
+async function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let total = 0
+    req.on('data', (chunk) => {
+      total += chunk.length
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error('Body too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf-8')
+        resolve(text.trim() ? JSON.parse(text) : {})
+      } catch {
+        reject(new Error('Invalid JSON'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+async function fetchUpstream(upstreamPath, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS)
   try {
-    const headers = { Accept: 'application/json' }
+    const headers = { Accept: 'application/json', ...(options.headers || {}) }
     if (READ_TOKEN) headers['X-Read-Token'] = READ_TOKEN
     const resp = await fetch(`${API_URL}${upstreamPath}`, {
-      method: 'GET',
+      method: options.method || 'GET',
       headers,
+      body: options.body,
       signal: controller.signal,
     })
     const text = await resp.text()
@@ -147,10 +175,76 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { mode: 'live', receipts: up.data.receipts || [] })
   }
 
+  const mediaMatch = url.pathname.match(/^\/api\/receipts\/(\d{1,9})\/media\/(\d{1,2})$/)
+  if (mediaMatch && req.method === 'GET') {
+    const [, rawId, rawIdx] = mediaMatch
+    if (!RECEIPT_ID_RE.test(rawId) || !MEDIA_IDX_RE.test(rawIdx)) {
+      return sendJson(res, 400, { error: 'Invalid media path' })
+    }
+    if (!isLive) {
+      return sendJson(res, 404, { error: 'No media in fixture mode' })
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS)
+    try {
+      const headers = {}
+      if (READ_TOKEN) headers['X-Read-Token'] = READ_TOKEN
+      const resp = await fetch(`${API_URL}/internal/shopping/receipts/${rawId}/media/${rawIdx}`, {
+        method: 'GET',
+        headers,
+        signal: controller.signal,
+      })
+      if (!resp.ok) {
+        return sendJson(res, resp.status >= 500 ? 502 : resp.status, { error: 'Media unavailable' })
+      }
+      const ctype = resp.headers.get('content-type') || 'application/octet-stream'
+      const buf = Buffer.from(await resp.arrayBuffer())
+      res.writeHead(200, {
+        'Content-Type': ctype,
+        'Cache-Control': 'private, max-age=3600',
+        ...SECURITY_HEADERS,
+      })
+      res.end(buf)
+      return
+    } catch {
+      return sendJson(res, 502, { error: 'Media unavailable' })
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   if (url.pathname.startsWith('/api/receipts/')) {
     const rawId = url.pathname.slice('/api/receipts/'.length)
     if (!RECEIPT_ID_RE.test(rawId)) {
       return sendJson(res, 400, { error: 'Invalid receipt_id format' })
+    }
+    if (req.method === 'PATCH') {
+      if (!isLive) {
+        return sendJson(res, 400, { error: 'Editing is disabled in fixture mode' })
+      }
+      let body
+      try {
+        body = await readJsonBody(req)
+      } catch (err) {
+        return sendJson(res, 400, { error: err instanceof Error ? err.message : 'Invalid JSON' })
+      }
+      const up = await fetchUpstream(`/internal/shopping/receipts/${rawId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!up.ok) return sendJson(res, up.status, { error: up.error })
+      return sendJson(res, 200, { mode: 'live', ...up.data })
+    }
+    if (req.method === 'DELETE') {
+      if (!isLive) {
+        return sendJson(res, 400, { error: 'Deleting is disabled in fixture mode' })
+      }
+      const up = await fetchUpstream(`/internal/shopping/receipts/${rawId}`, {
+        method: 'DELETE',
+      })
+      if (!up.ok) return sendJson(res, up.status, { error: up.error })
+      return sendJson(res, 200, up.data)
     }
     if (!isLive) {
       const fx = await loadFixtures()
@@ -267,11 +361,13 @@ const server = http.createServer(async (req, res) => {
     res.end('Bad request')
     return
   }
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
+  const isReceiptMutate =
+    (req.method === 'PATCH' || req.method === 'DELETE') &&
+    /^\/api\/receipts\/\d{1,9}$/.test(url.pathname)
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !isReceiptMutate) {
     return sendJson(res, 405, { error: 'Method not allowed' })
   }
-
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   if (url.pathname === '/health') {
     return sendJson(res, 200, { status: 'ok', mode: API_URL ? 'live' : 'fixture' })
   }
