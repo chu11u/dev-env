@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import fixtures from '../data/fixtures.json'
-import type { ItemSource, WeekDetail, WeekItem } from '../types/shopping'
+import type { ItemSource, PriceEntry, WeekDetail, WeekItem } from '../types/shopping'
 import {
   computeDefaultHealth,
   computeOverviewStats,
   computePurchaseCadence,
   computeTopItems,
+  mergeWeeksWithPrices,
   normalizeItemKey,
 } from './analytics'
 
@@ -292,5 +293,102 @@ describe('computeDefaultHealth', () => {
     expect(byName.get('עגבניות')).toMatchObject({ weeksSeen: 2, weeksBought: 2, weeksSkipped: 0, skipRate: 0 })
 
     expect(health.map((item) => item.name)).toEqual(['טחינה', 'חמאה', 'חלב', 'עגבניות'])
+  })
+})
+
+function makePrice(partial: Partial<PriceEntry> & Pick<PriceEntry, 'name'>): PriceEntry {
+  return {
+    week_start: null,
+    item_key: normalizeItemKey(partial.name),
+    price: 10,
+    currency: 'ILS',
+    recorded_at: 1,
+    store: 'שופרסל',
+    quantity: '1',
+    unit: '',
+    source: 'receipt',
+    ...partial,
+  }
+}
+
+describe('mergeWeeksWithPrices', () => {
+  it('returns weeks unchanged (sorted newest-first) when prices is empty', () => {
+    const merged = mergeWeeksWithPrices(sampleWeeks, [])
+    expect(merged.map((w) => w.week_start)).toEqual(
+      [...sampleWeeks].sort((a, b) => b.week_start.localeCompare(a.week_start)).map((w) => w.week_start),
+    )
+    expect(computeOverviewStats(merged)).toEqual(computeOverviewStats(sampleWeeks))
+  })
+
+  it('adds historical receipt-only weeks and reflects them in overview, top items, and cadence', () => {
+    const template = sampleWeeks[0]
+    const historicalA = '2026-10-01T06:00:00+03:00'
+    const historicalB = '2026-10-08T06:00:00+03:00'
+    const prices: PriceEntry[] = [
+      makePrice({ name: 'שמן קנולה', week_start: historicalA, recorded_at: 100 }),
+      makePrice({ name: 'שמן קנולה', week_start: historicalB, recorded_at: 200 }),
+      makePrice({ name: 'דבש', week_start: historicalB, recorded_at: 201, planned: false }),
+    ]
+
+    const merged = mergeWeeksWithPrices([template], prices)
+    expect(merged).toHaveLength(3)
+    expect(merged.map((w) => w.week_start)).toEqual(
+      [template.week_start, historicalB, historicalA].sort((a, b) => b.localeCompare(a)),
+    )
+
+    const weekA = merged.find((w) => w.week_start === historicalA)!
+    const weekB = merged.find((w) => w.week_start === historicalB)!
+    expect(weekA.bought.map((i) => i.name)).toEqual(['שמן קנולה'])
+    expect(weekB.bought.map((i) => i.name)).toEqual(['שמן קנולה', 'דבש'])
+    expect(weekA.bought_count).toBe(1)
+    expect(weekB.bought_count).toBe(2)
+
+    const overview = computeOverviewStats(merged)
+    expect(overview.totalWeeks).toBe(3)
+    expect(overview.totalBought).toBe(template.bought.length + 3)
+    expect(overview.uniqueProducts).toBeGreaterThanOrEqual(2)
+
+    const top = computeTopItems(merged)
+    const oil = top.find((t) => t.key === normalizeItemKey('שמן קנולה'))
+    const honey = top.find((t) => t.key === normalizeItemKey('דבש'))
+    expect(oil?.buyCount).toBe(2)
+    expect(honey?.buyCount).toBe(1)
+
+    const cadence = computePurchaseCadence(merged)
+    expect(cadence.find((c) => c.key === normalizeItemKey('שמן קנולה'))?.weeksBought).toBe(2)
+  })
+
+  it('deduplicates Bring! bought items against receipts but keeps unplanned receipt-only lines', () => {
+    const weekStart = sampleWeeks[0].week_start
+    const template = sampleWeeks[0].bought[0]
+    const week: WeekDetail = {
+      ...sampleWeeks[0],
+      bought: [template],
+      bought_count: 1,
+    }
+    const prices: PriceEntry[] = [
+      makePrice({ name: 'חלב', week_start: weekStart, recorded_at: 10 }),
+      makePrice({ name: '  חלב  ', week_start: weekStart, recorded_at: 11 }),
+      makePrice({ name: 'ממתק חד-פעמי', week_start: weekStart, recorded_at: 12 }),
+      makePrice({
+        name: 'פריט ישן',
+        week_start: null,
+        receipt_date: weekStart.slice(0, 10),
+        recorded_at: 13,
+      }),
+    ]
+
+    const merged = mergeWeeksWithPrices([week], prices)[0]
+    expect(merged.bought).toHaveLength(3)
+    expect(merged.bought.map((i) => normalizeItemKey(i.name))).toEqual([
+      normalizeItemKey('חלב'),
+      normalizeItemKey('ממתק חד-פעמי'),
+      normalizeItemKey('פריט ישן'),
+    ])
+    expect(merged.bought_count).toBe(3)
+
+    const overview = computeOverviewStats(mergeWeeksWithPrices([week], prices))
+    expect(overview.totalBought).toBe(3)
+    expect(overview.uniqueProducts).toBe(3)
   })
 })

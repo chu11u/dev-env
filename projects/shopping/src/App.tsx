@@ -116,7 +116,7 @@ export function App() {
             <WeekDetail week={selectedWeek} onSelectItem={setSelectedItem} />
           </div>
         ) : tab === 'insights' ? (
-          <InsightsPanel weeks={weeks} />
+          <InsightsPanel weeks={weeks} prices={prices} />
         ) : tab === 'prices' ? (
           <PricesPanel
             prices={prices}

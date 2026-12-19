@@ -1,23 +1,26 @@
 import { useMemo, useState } from 'react'
-import type { WeekDetail } from '../types/shopping'
+import type { PriceEntry, WeekDetail } from '../types/shopping'
 import {
   computeDefaultHealth,
   computeOverviewStats,
   computePurchaseCadence,
   computeTopItems,
+  mergeWeeksWithPrices,
   normalizeItemKey,
 } from '../lib/analytics'
 
 interface InsightsPanelProps {
   weeks: WeekDetail[]
+  prices?: PriceEntry[]
 }
 
-export function InsightsPanel({ weeks }: InsightsPanelProps) {
+export function InsightsPanel({ weeks, prices = [] }: InsightsPanelProps) {
   const [search, setSearch] = useState('')
-  const overview = computeOverviewStats(weeks)
-  const topItems = useMemo(() => computeTopItems(weeks), [weeks])
-  const cadence = computePurchaseCadence(weeks)
-  const defaultHealth = computeDefaultHealth(weeks)
+  const effectiveWeeks = useMemo(() => mergeWeeksWithPrices(weeks, prices), [weeks, prices])
+  const overview = computeOverviewStats(effectiveWeeks)
+  const topItems = useMemo(() => computeTopItems(effectiveWeeks), [effectiveWeeks])
+  const cadence = computePurchaseCadence(effectiveWeeks)
+  const defaultHealth = computeDefaultHealth(effectiveWeeks)
 
   const query = normalizeItemKey(search)
   const rankedTopItems = topItems.map((item, index) => ({ item, rank: index + 1 }))
@@ -113,7 +116,7 @@ export function InsightsPanel({ weeks }: InsightsPanelProps) {
         <h3 className="text-base font-semibold text-stone-900">בריאות רשימת ברירת המחדל</h3>
         {defaultHealth.length === 0 ? (
           <p className="mt-2 text-sm text-stone-500">
-            מודול מעקב פריטי ברירת מחדל שנשארים או מוסרים לעיתים קרובות ממתין למימוש (`computeDefaultHealth` — Slice 3).
+            עדיין אין נתוני ברירת מחדל (Defaults) להצגה — יופיעו אחרי סגירת השבוע הראשון.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-stone-100 text-sm">
