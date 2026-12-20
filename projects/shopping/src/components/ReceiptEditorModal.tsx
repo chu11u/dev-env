@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { deleteReceipt, fetchReceiptDetail, updateReceipt } from '../lib/api'
+import {
+  deleteReceipt,
+  EditAuthError,
+  fetchReceiptDetail,
+  getSavedEditToken,
+  setSavedEditToken,
+  updateReceipt,
+} from '../lib/api'
 
 interface EditableItem {
   name: string
@@ -30,6 +37,8 @@ export function ReceiptEditorModal({
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editToken, setEditToken] = useState(() => getSavedEditToken())
+  const [needsEditToken, setNeedsEditToken] = useState(() => !getSavedEditToken())
   const [error, setError] = useState<string | null>(null)
 
   const [store, setStore] = useState('')
@@ -121,27 +130,36 @@ export function ReceiptEditorModal({
     setSaving(true)
     setError(null)
     try {
-      await updateReceipt(receiptId, {
-        store: store.trim(),
-        branch: branch.trim(),
-        receipt_no: receiptNo.trim(),
-        receipt_date: receiptDate.trim(),
-        total_amount: Number(totalAmount) || 0,
-        savings: Number(savings) || 0,
-        items: items
-          .filter((it) => it.name.trim() || it.receipt_name.trim())
-          .map((it) => ({
-            ...it,
-            name: (it.name || it.receipt_name).trim(),
-            receipt_name: (it.receipt_name || it.name).trim(),
-            quantity: Number(it.quantity) || 1,
-            list_unit_price: Number(it.list_unit_price) || 0,
-            line_total: Number(it.line_total) || 0,
-            discount: Number(it.discount) || 0,
-          })),
-      })
+      setSavedEditToken(editToken)
+      await updateReceipt(
+        receiptId,
+        {
+          store: store.trim(),
+          branch: branch.trim(),
+          receipt_no: receiptNo.trim(),
+          receipt_date: receiptDate.trim(),
+          total_amount: Number(totalAmount) || 0,
+          savings: Number(savings) || 0,
+          items: items
+            .filter((it) => it.name.trim() || it.receipt_name.trim())
+            .map((it) => ({
+              ...it,
+              name: (it.name || it.receipt_name).trim(),
+              receipt_name: (it.receipt_name || it.name).trim(),
+              quantity: Number(it.quantity) || 1,
+              list_unit_price: Number(it.list_unit_price) || 0,
+              line_total: Number(it.line_total) || 0,
+              discount: Number(it.discount) || 0,
+            })),
+        },
+        editToken,
+      )
+      setNeedsEditToken(false)
       onSaved()
     } catch (err) {
+      if (err instanceof EditAuthError && err.status === 401) {
+        setNeedsEditToken(true)
+      }
       setError(err instanceof Error ? err.message : 'שגיאה בשמירת השינויים')
     } finally {
       setSaving(false)
@@ -152,9 +170,14 @@ export function ReceiptEditorModal({
     setDeleting(true)
     setError(null)
     try {
-      await deleteReceipt(receiptId)
+      setSavedEditToken(editToken)
+      await deleteReceipt(receiptId, editToken)
+      setNeedsEditToken(false)
       onSaved()
     } catch (err) {
+      if (err instanceof EditAuthError && err.status === 401) {
+        setNeedsEditToken(true)
+      }
       setError(err instanceof Error ? err.message : 'שגיאה במחיקת הקבלה')
     } finally {
       setDeleting(false)
@@ -474,7 +497,26 @@ export function ReceiptEditorModal({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {needsEditToken ? (
+              <input
+                type="password"
+                value={editToken}
+                onChange={(e) => setEditToken(e.target.value)}
+                placeholder="קוד עריכה (נשמר בדפדפן)"
+                aria-label="קוד עריכה"
+                className="w-44 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs text-stone-800 focus:border-emerald-500 focus:outline-none"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNeedsEditToken(true)}
+                className="rounded-lg px-2 py-1 text-[11px] text-stone-500 hover:bg-stone-200/70"
+                title="החלף קוד עריכה שמור"
+              >
+                🔑 קוד שמור
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

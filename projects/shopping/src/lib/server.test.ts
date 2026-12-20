@@ -79,4 +79,64 @@ describe('shopping BFF server hardening (Zizo C7)', () => {
     const badReceipt = await fetch(`${BASE_URL}/api/receipts/not-an-id`)
     expect(badReceipt.status).toBe(400)
   })
+
+  it('fails closed on PATCH/DELETE /api/receipts/:id when SHOPPING_EDIT_TOKEN is unset', async () => {
+    const patchRes = await fetch(`${BASE_URL}/api/receipts/1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ store: 'test' }),
+    })
+    expect(patchRes.status).toBe(403)
+
+    const delRes = await fetch(`${BASE_URL}/api/receipts/1`, { method: 'DELETE' })
+    expect(delRes.status).toBe(403)
+  })
+})
+
+describe('shopping BFF receipt write auth separation', () => {
+  const AUTH_PORT = 13110
+  const AUTH_URL = `http://127.0.0.1:${AUTH_PORT}`
+  let authProc: ChildProcess | null = null
+
+  beforeAll(async () => {
+    authProc = spawn(process.execPath, [SERVER_PATH], {
+      env: {
+        ...process.env,
+        PORT: String(AUTH_PORT),
+        SHOPPING_API_URL: '',
+        SHOPPING_READ_TOKEN: 'read-secret',
+        SHOPPING_WRITE_TOKEN: 'write-secret',
+        SHOPPING_EDIT_TOKEN: 'edit-secret',
+      },
+      stdio: 'ignore',
+    })
+    await waitReady(`${AUTH_URL}/health`)
+  })
+
+  afterAll(() => {
+    authProc?.kill('SIGTERM')
+    authProc = null
+  })
+
+  it('rejects unauthenticated or wrong X-Edit-Token on PATCH/DELETE with 401', async () => {
+    const noTok = await fetch(`${AUTH_URL}/api/receipts/1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ store: 'test' }),
+    })
+    expect(noTok.status).toBe(401)
+
+    const readTokAsEdit = await fetch(`${AUTH_URL}/api/receipts/1`, {
+      method: 'DELETE',
+      headers: { 'X-Edit-Token': 'read-secret' },
+    })
+    expect(readTokAsEdit.status).toBe(401)
+
+    // With valid X-Edit-Token in fixture mode, auth passes and hits fixture-mode 400 (not 401/403)
+    const validTok = await fetch(`${AUTH_URL}/api/receipts/1`, {
+      method: 'DELETE',
+      headers: { 'X-Edit-Token': 'edit-secret' },
+    })
+    expect(validTok.status).toBe(400)
+  })
 })

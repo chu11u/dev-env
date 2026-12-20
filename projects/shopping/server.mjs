@@ -1,4 +1,5 @@
 import http from 'node:http'
+import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +11,8 @@ const FIXTURES_PATH = path.resolve(__dirname, 'src/data/fixtures.json')
 const PORT = Number(process.env.PORT || 3009)
 const API_URL = (process.env.SHOPPING_API_URL || '').trim().replace(/\/+$/, '')
 const READ_TOKEN = (process.env.SHOPPING_READ_TOKEN || '').trim()
+const WRITE_TOKEN = (process.env.SHOPPING_WRITE_TOKEN || '').trim()
+const EDIT_TOKEN = (process.env.SHOPPING_EDIT_TOKEN || '').trim()
 const UPSTREAM_TIMEOUT_MS = 8000
 
 const WEEK_START_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/
@@ -80,12 +83,30 @@ async function readJsonBody(req) {
   })
 }
 
+function timingSafeTokenEqual(given, expected) {
+  if (!given || !expected) return false
+  const a = Buffer.from(given, 'utf-8')
+  const b = Buffer.from(expected, 'utf-8')
+  if (a.length !== b.length) return false
+  return crypto.timingSafeEqual(a, b)
+}
+
+function isEditAuthorized(req) {
+  const raw = req.headers['x-edit-token']
+  const given = typeof raw === 'string' ? raw.trim() : ''
+  return timingSafeTokenEqual(given, EDIT_TOKEN)
+}
+
 async function fetchUpstream(upstreamPath, options = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS)
   try {
     const headers = { Accept: 'application/json', ...(options.headers || {}) }
-    if (READ_TOKEN) headers['X-Read-Token'] = READ_TOKEN
+    if (options.auth === 'write') {
+      if (WRITE_TOKEN) headers['X-Write-Token'] = WRITE_TOKEN
+    } else if (READ_TOKEN) {
+      headers['X-Read-Token'] = READ_TOKEN
+    }
     const resp = await fetch(`${API_URL}${upstreamPath}`, {
       method: options.method || 'GET',
       headers,
@@ -219,6 +240,12 @@ async function handleApi(req, res, url) {
       return sendJson(res, 400, { error: 'Invalid receipt_id format' })
     }
     if (req.method === 'PATCH') {
+      if (!EDIT_TOKEN) {
+        return sendJson(res, 403, { error: 'Receipt editing is disabled' })
+      }
+      if (!isEditAuthorized(req)) {
+        return sendJson(res, 401, { error: 'Edit token required' })
+      }
       if (!isLive) {
         return sendJson(res, 400, { error: 'Editing is disabled in fixture mode' })
       }
@@ -230,6 +257,7 @@ async function handleApi(req, res, url) {
       }
       const up = await fetchUpstream(`/internal/shopping/receipts/${rawId}`, {
         method: 'PATCH',
+        auth: 'write',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
@@ -237,11 +265,18 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { mode: 'live', ...up.data })
     }
     if (req.method === 'DELETE') {
+      if (!EDIT_TOKEN) {
+        return sendJson(res, 403, { error: 'Receipt editing is disabled' })
+      }
+      if (!isEditAuthorized(req)) {
+        return sendJson(res, 401, { error: 'Edit token required' })
+      }
       if (!isLive) {
         return sendJson(res, 400, { error: 'Deleting is disabled in fixture mode' })
       }
       const up = await fetchUpstream(`/internal/shopping/receipts/${rawId}`, {
         method: 'DELETE',
+        auth: 'write',
       })
       if (!up.ok) return sendJson(res, up.status, { error: up.error })
       return sendJson(res, 200, up.data)

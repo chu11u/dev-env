@@ -48,6 +48,37 @@ export async function fetchReceiptDetail(id: number): Promise<ReceiptDetail> {
   return (await res.json()) as ReceiptDetail
 }
 
+const EDIT_TOKEN_STORAGE_KEY = 'shopping_edit_token'
+
+export function getSavedEditToken(): string {
+  try {
+    return window.localStorage.getItem(EDIT_TOKEN_STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function setSavedEditToken(token: string): void {
+  try {
+    const trimmed = token.trim()
+    if (trimmed) {
+      window.localStorage.setItem(EDIT_TOKEN_STORAGE_KEY, trimmed)
+    } else {
+      window.localStorage.removeItem(EDIT_TOKEN_STORAGE_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export class EditAuthError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 export async function updateReceipt(
   id: number,
   payload: {
@@ -69,22 +100,42 @@ export async function updateReceipt(
       planned: boolean
     }>
   },
+  editToken?: string,
 ): Promise<ReceiptDetail> {
+  const token = (editToken ?? getSavedEditToken()).trim()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers['X-Edit-Token'] = token
   const res = await fetch(`/api/receipts/${encodeURIComponent(String(id))}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   })
+  if (res.status === 401 || res.status === 403) {
+    throw new EditAuthError(
+      res.status,
+      res.status === 403 ? 'עריכת קבלות מושבתת בשרת' : 'נדרש קוד עריכה תקף כדי לשמור שינויים',
+    )
+  }
   if (!res.ok) {
     throw new Error(`Failed to save receipt (${res.status})`)
   }
   return (await res.json()) as ReceiptDetail
 }
 
-export async function deleteReceipt(id: number): Promise<void> {
+export async function deleteReceipt(id: number, editToken?: string): Promise<void> {
+  const token = (editToken ?? getSavedEditToken()).trim()
+  const headers: Record<string, string> = {}
+  if (token) headers['X-Edit-Token'] = token
   const res = await fetch(`/api/receipts/${encodeURIComponent(String(id))}`, {
     method: 'DELETE',
+    headers,
   })
+  if (res.status === 401 || res.status === 403) {
+    throw new EditAuthError(
+      res.status,
+      res.status === 403 ? 'מחיקת קבלות מושבתת בשרת' : 'נדרש קוד עריכה תקף כדי למחוק קבלה',
+    )
+  }
   if (!res.ok) {
     throw new Error(`Failed to delete receipt (${res.status})`)
   }
