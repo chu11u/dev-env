@@ -56,6 +56,19 @@ describe('shopping BFF server hardening (Zizo C7)', () => {
     expect(badStaticEnc.status).toBe(400)
   })
 
+  it('validates /api/market/search query and returns empty products in fixture mode', async () => {
+    const short = await fetch(`${BASE_URL}/api/market/search?q=x`)
+    expect(short.status).toBe(400)
+    const long = await fetch(`${BASE_URL}/api/market/search?q=${'א'.repeat(81)}`)
+    expect(long.status).toBe(400)
+    const ok = await fetch(`${BASE_URL}/api/market/search?q=${encodeURIComponent('סלמון טרי')}&radius_km=999`)
+    expect(ok.status).toBe(200)
+    const body = await ok.json()
+    expect(body.query).toBe('סלמון טרי')
+    expect(body.radius_km).toBe(50)
+    expect(body.products).toEqual([])
+  })
+
   it('rejects non-GET methods with 405', async () => {
     const r = await fetch(`${BASE_URL}/api/history`, { method: 'POST' })
     expect(r.status).toBe(405)

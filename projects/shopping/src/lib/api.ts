@@ -2,6 +2,7 @@ import type {
   HistoryResponse,
   MarketCompareResponse,
   MarketPromosResponse,
+  MarketSearchResponse,
   PricesResponse,
   ReceiptDetail,
   ReceiptsResponse,
@@ -166,4 +167,19 @@ export async function fetchMarketPromos(radiusKm = 10, limit = 40): Promise<Mark
     throw new Error(`Failed to load promos (${res.status})`)
   }
   return (await res.json()) as MarketPromosResponse
+}
+
+export async function searchMarket(
+  query: string,
+  radiusKm = 10,
+  opts: { includePet?: boolean; limit?: number } = {},
+): Promise<MarketSearchResponse> {
+  const params = new URLSearchParams({ q: query, radius_km: String(radiusKm) })
+  if (opts.limit) params.set('limit', String(opts.limit))
+  if (opts.includePet) params.set('include_pet', '1')
+  const res = await fetch(`/api/market/search?${params.toString()}`)
+  if (!res.ok) {
+    throw new Error(`Failed to search products (${res.status})`)
+  }
+  return (await res.json()) as MarketSearchResponse
 }
