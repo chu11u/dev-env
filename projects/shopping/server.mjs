@@ -347,6 +347,33 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, up.data)
   }
 
+  if (url.pathname === '/api/market/search') {
+    const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+    if (q.length < 2) return sendJson(res, 400, { error: 'q must be at least 2 characters' })
+    const rawRad = Number(url.searchParams.get('radius_km') || '10')
+    const safeRad = Number.isFinite(rawRad) ? Math.min(Math.max(1, rawRad), 50) : 10
+    const rawLimit = Number(url.searchParams.get('limit') || '30')
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 100) : 30
+    const includePet = ['1', 'true', 'yes'].includes((url.searchParams.get('include_pet') || '').toLowerCase())
+    if (!isLive) {
+      return sendJson(res, 200, {
+        query: q,
+        terms: [],
+        radius_km: safeRad,
+        last_sync_at: null,
+        relaxed: false,
+        store_count: 0,
+        total_products: 0,
+        products: [],
+      })
+    }
+    const params = new URLSearchParams({ q, radius_km: String(safeRad), limit: String(limit) })
+    if (includePet) params.set('include_pet', '1')
+    const up = await fetchUpstream(`/internal/shopping/market/search?${params.toString()}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, up.data)
+  }
+
   return sendJson(res, 404, { error: 'Not found' })
 }
 
