@@ -7,27 +7,11 @@ import { InsightsPanel } from './components/InsightsPanel'
 import { PricesPanel } from './components/PricesPanel'
 import { MarketComparePanel } from './components/MarketComparePanel'
 import { ItemHistoryModal } from './components/ItemHistoryModal'
-import { ProductSearchPanel } from './components/ProductSearchPanel'
 
-type TabId = 'weeks' | 'insights' | 'prices' | 'market' | 'search'
-
-const TAB_IDS: readonly TabId[] = ['weeks', 'insights', 'prices', 'market', 'search']
-
-/** ?tab=search&q=סלמון opens straight into a product search (shareable / bot-friendly link). */
-function initialTab(): TabId {
-  try {
-    const sp = new URLSearchParams(window.location.search)
-    const t = sp.get('tab') as TabId | null
-    if (t && TAB_IDS.includes(t)) return t
-    if (sp.get('q')) return 'search'
-  } catch {
-    // ignore
-  }
-  return 'weeks'
-}
+type TabId = 'weeks' | 'insights' | 'prices' | 'market'
 
 export function App() {
-  const [tab, setTab] = useState<TabId>(initialTab)
+  const [tab, setTab] = useState<TabId>('weeks')
   const [mode, setMode] = useState<'live' | 'fixture'>('fixture')
   const [weeks, setWeeks] = useState<WeekDetailModel[]>([])
   const [prices, setPrices] = useState<PriceEntry[]>([])
@@ -93,7 +77,6 @@ export function App() {
                   ['insights', 'תובנות'],
                   ['prices', 'מחירים'],
                   ['market', 'השוואת סופרים'],
-                  ['search', 'חיפוש מוצר'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -115,9 +98,7 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {tab === 'search' ? (
-          <ProductSearchPanel />
-        ) : loading ? (
+        {loading ? (
           <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
             טוען היסטוריית קניות...
           </div>

@@ -10,9 +10,6 @@ Read-only family web UI for reviewing weekly Bring! shopping history, consumptio
 | Upstream API | Read-only `waha-bring` on `jsrepo` (`X-Read-Token`, AgeVault `services.waha.shopping_read_token`) |
 | Offline mode | Leave `SHOPPING_API_URL` empty to run with multi-week Hebrew fixtures (`src/data/fixtures.json`) |
 
-## Product search (`חיפוש מוצר` tab)
-Search any product across all nearby supermarkets, including products never bought before. The BFF route is `GET /api/market/search?q=&radius_km=&limit=&include_pet=`, which proxies to `waha-bring` `/internal/shopping/market/search`. Deep link: `/?tab=search&q=סלמון+טרי`. In fixture mode the route returns an empty list.
-
 ## Env vars (`env.example`)
 - `PORT` (default `3009`)
 - `SHOPPING_API_URL` (optional, e.g. `http://192.168.131.50:8792`)
