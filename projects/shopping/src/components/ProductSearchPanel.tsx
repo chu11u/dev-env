@@ -117,12 +117,14 @@ export function ProductSearchPanel() {
   const syncedAt = formatSyncedAt(result?.last_sync_at)
   const activeQuery = result?.query ?? query.trim()
   const activeRadius = result?.radius_km ?? radiusKm
+  const canSubmit = query.trim().length >= MIN_QUERY
 
   return (
     <div className="grid gap-4">
       <form
         onSubmit={(event) => {
           event.preventDefault()
+          if (!canSubmit) return
           void runSearch(query.trim(), radiusKm, includePet)
         }}
         className="rounded-2xl border border-stone-200 bg-white p-4"
@@ -160,7 +162,10 @@ export function ProductSearchPanel() {
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white"
+            disabled={!canSubmit}
+            className={`rounded-xl px-4 py-2 text-sm font-medium text-white ${
+              canSubmit ? 'bg-stone-900' : 'cursor-not-allowed bg-stone-300'
+            }`}
           >
             חפש
           </button>
