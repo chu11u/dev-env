@@ -11,9 +11,16 @@ function formatPrice(value: number | null | undefined): string {
   return `₪${value.toFixed(2)}`
 }
 
-function formatUnitPrice(value: number | null | undefined, unit: string): string {
+function unitLabel(basis: MarketSearchProduct['basis']): string | null {
+  if (basis === 'kg') return 'לק"ג'
+  if (basis === 'l') return 'לליטר'
+  return null
+}
+
+function formatUnitPrice(value: number | null | undefined, label: string | null): string {
+  if (label === null) return ''
   if (value === null || value === undefined || Number.isNaN(value)) return '—'
-  return `₪${value.toFixed(2)} ל${unit || 'יח'}`
+  return `₪${value.toFixed(2)} ${label}`
 }
 
 function formatDistance(km: number | null | undefined): string {
@@ -26,14 +33,24 @@ export default function ProductSearchResultCard({
   expanded,
   onToggle,
 }: ProductSearchResultCardProps) {
-  const unit = product.unit || 'יח'
-  const hasPromo = product.offers.some(
-    (offer) => offer.promo_price !== null && offer.promo_price !== undefined,
-  )
-  const sizeLabel = [product.quantity, product.brand].filter(Boolean).join(' · ')
+  const { cheapest } = product
+  const hasPromo = cheapest.promo_price !== null
+  const unit = unitLabel(product.basis)
+  const subtitle = [product.size_label, product.manufacturer, `${product.store_count} סניפים`]
+    .filter(Boolean)
+    .join(' · ')
+  const cheapestLine = [cheapest.chain_name, cheapest.store_name, formatDistance(cheapest.distance_km)]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div
+      className={
+        product.match_all
+          ? 'rounded-lg border border-gray-200 bg-white shadow-sm'
+          : 'rounded-lg border border-dashed border-gray-300 bg-white opacity-70 shadow-sm'
+      }
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -49,20 +66,21 @@ export default function ProductSearchResultCard({
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-gray-500">
-            {sizeLabel ? `${sizeLabel} · ` : ''}
-            {product.store_count} חנויות
-          </p>
-          <p className="mt-1 text-xs text-gray-500">{product.cheapest_store || '—'}</p>
+          <p className="mt-1 text-xs text-gray-500">{subtitle}</p>
+          <p className="mt-1 text-xs text-gray-500">{cheapestLine}</p>
         </div>
 
         <div className="shrink-0 text-left">
           <div className="text-sm font-semibold text-gray-900">
             {formatPrice(product.min_price)}
-            {product.unit === 'kg' && <span className="text-xs font-normal"> לק"ג</span>}
+            {product.is_weighted && <span className="text-xs font-normal"> לק"ג</span>}
           </div>
-          <div className="text-xs text-gray-500">{formatUnitPrice(product.price_per_unit, unit)}</div>
-          <div className="text-xs text-gray-400">עד {formatPrice(product.max_price)}</div>
+          {unit !== null && (
+            <div className="text-xs text-gray-500">{formatUnitPrice(product.min_price_per_unit, unit)}</div>
+          )}
+          {product.max_price > product.min_price && (
+            <div className="text-xs text-gray-400">עד {formatPrice(product.max_price)}</div>
+          )}
         </div>
       </button>
 
@@ -85,26 +103,28 @@ export default function ProductSearchResultCard({
                 </thead>
                 <tbody>
                   {product.offers.map((offer) => {
-                    const hasOfferPromo =
-                      offer.promo_price !== null && offer.promo_price !== undefined
+                    const hasOfferPromo = offer.promo_price !== null
+                    const offerUnit = unitLabel(product.basis)
                     return (
-                      <tr key={`${offer.store_id}-${offer.branch}`} className="border-t border-gray-100">
-                        <td className="px-4 py-2 text-gray-900">{offer.store_name}</td>
+                      <tr key={`${offer.chain}:${offer.store_id}`} className="border-t border-gray-100">
+                        <td className="px-4 py-2 text-gray-900">
+                          {[offer.chain_name, offer.store_name].filter(Boolean).join(' · ')}
+                        </td>
                         <td className="px-4 py-2 text-gray-500">{offer.address || '—'}</td>
-                        <td className="px-4 py-2 text-gray-500">{offer.promo_text || '—'}</td>
+                        <td className="px-4 py-2 text-gray-500">{offer.promo_description || '—'}</td>
                         <td className="px-4 py-2 text-gray-500">{formatDistance(offer.distance_km)}</td>
                         <td className="px-4 py-2">
                           <span className="font-semibold text-gray-900">
-                            {formatPrice(hasOfferPromo ? offer.promo_price : offer.regular_price)}
+                            {formatPrice(hasOfferPromo ? offer.promo_price : offer.price)}
                           </span>
                           {hasOfferPromo && (
                             <span className="mr-2 text-xs text-gray-400 line-through">
-                              {formatPrice(offer.regular_price)}
+                              {formatPrice(offer.price)}
                             </span>
                           )}
                         </td>
                         <td className="px-4 py-2 text-gray-500">
-                          {formatUnitPrice(offer.price_per_unit, offer.unit || unit)}
+                          {offerUnit === null ? '—' : formatUnitPrice(offer.price_per_unit, offerUnit)}
                         </td>
                       </tr>
                     )
