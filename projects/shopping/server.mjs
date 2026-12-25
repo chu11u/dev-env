@@ -14,6 +14,19 @@ const READ_TOKEN = (process.env.SHOPPING_READ_TOKEN || '').trim()
 const WRITE_TOKEN = (process.env.SHOPPING_WRITE_TOKEN || '').trim()
 const EDIT_TOKEN = (process.env.SHOPPING_EDIT_TOKEN || '').trim()
 const UPSTREAM_TIMEOUT_MS = 8000
+const MS_SEARCH_TIMEOUT_MS = 3000
+const MS_CACHE_TTL_MS = 600_000
+const MS_CACHE_MAX = 200
+const MS_RATE_LIMIT = 30
+const MS_RATE_WINDOW_MS = 60_000
+const MS_CONCURRENCY_MAX = 2
+const MS_CONCURRENCY_WAIT_MS = 500
+
+let msMarketSyncAt = undefined
+const msSearchCache = new Map()
+const msSearchInflight = new Map()
+const msSearchRate = new Map()
+let msSearchActive = 0
 
 const WEEK_START_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z)$/
 const RECEIPT_ID_RE = /^\d{1,9}$/
@@ -95,6 +108,107 @@ function isEditAuthorized(req) {
   const raw = req.headers['x-edit-token']
   const given = typeof raw === 'string' ? raw.trim() : ''
   return timingSafeTokenEqual(given, EDIT_TOKEN)
+}
+
+function clientIp(req) {
+  const xf = req.headers['x-forwarded-for']
+  if (typeof xf === 'string' && xf.trim()) return xf.split(',')[0].trim()
+  return req.socket?.remoteAddress || '127.0.0.1'
+}
+
+function msSearchRateOk(ip) {
+  const now = Date.now()
+  let ts = (msSearchRate.get(ip) || []).filter((t) => now - t < MS_RATE_WINDOW_MS)
+  if (ts.length >= MS_RATE_LIMIT) {
+    msSearchRate.set(ip, ts)
+    return false
+  }
+  ts.push(now)
+  msSearchRate.set(ip, ts)
+  return true
+}
+
+function msCacheGet(key) {
+  const ent = msSearchCache.get(key)
+  if (!ent) return null
+  if (Date.now() - ent.at > MS_CACHE_TTL_MS) {
+    msSearchCache.delete(key)
+    return null
+  }
+  if (msMarketSyncAt !== undefined && ent.syncAt !== msMarketSyncAt) return null
+  return ent.data
+}
+
+function msCacheSet(key, data, syncAt) {
+  msSearchCache.set(key, { at: Date.now(), syncAt, data })
+  if (msSearchCache.size > MS_CACHE_MAX) {
+    const oldest = msSearchCache.keys().next().value
+    msSearchCache.delete(oldest)
+  }
+}
+
+async function msAcquireSlot() {
+  const deadline = Date.now() + MS_CONCURRENCY_WAIT_MS
+  while (msSearchActive >= MS_CONCURRENCY_MAX) {
+    if (Date.now() >= deadline) return false
+    await new Promise((r) => setTimeout(r, 25))
+  }
+  msSearchActive++
+  return true
+}
+
+async function fetchMarketSearchUpstream(upstreamQs) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), MS_SEARCH_TIMEOUT_MS)
+  try {
+    const headers = { Accept: 'application/json' }
+    if (READ_TOKEN) headers['X-Read-Token'] = READ_TOKEN
+    const resp = await fetch(`${API_URL}/internal/shopping/market/search?${upstreamQs}`, {
+      method: 'GET',
+      headers,
+      signal: controller.signal,
+    })
+    const text = await resp.text()
+    if (!resp.ok) {
+      return { ok: false, status: resp.status >= 500 ? 503 : resp.status, error: 'Search unavailable' }
+    }
+    const data = JSON.parse(text)
+    const syncAt = data.last_sync_at ?? null
+    if (msMarketSyncAt !== undefined && syncAt !== msMarketSyncAt) msSearchCache.clear()
+    msMarketSyncAt = syncAt
+    return { ok: true, data }
+  } catch (err) {
+    const timedOut = err?.name === 'AbortError'
+    return {
+      ok: false,
+      status: timedOut ? 504 : 503,
+      error: timedOut ? 'Upstream timeout' : 'Search unavailable',
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function marketSearchLive(cacheKey, upstreamQs) {
+  if (msSearchInflight.has(cacheKey)) return msSearchInflight.get(cacheKey)
+  const work = (async () => {
+    const cached = msCacheGet(cacheKey)
+    if (cached) return { ok: true, data: cached }
+    if (!(await msAcquireSlot())) return { ok: false, status: 503, error: 'Too many concurrent searches' }
+    try {
+      const up = await fetchMarketSearchUpstream(upstreamQs)
+      if (up.ok) msCacheSet(cacheKey, up.data, msMarketSyncAt)
+      return up
+    } finally {
+      msSearchActive--
+    }
+  })()
+  msSearchInflight.set(cacheKey, work)
+  try {
+    return await work
+  } finally {
+    msSearchInflight.delete(cacheKey)
+  }
 }
 
 async function fetchUpstream(upstreamPath, options = {}) {
@@ -328,6 +442,32 @@ async function handleApi(req, res, url) {
     const params = new URLSearchParams({ radius_km: String(safeRad), mode: modeParam })
     if (rawRid) params.set('receipt_id', rawRid)
     const up = await fetchUpstream(`/internal/shopping/market/compare?${params.toString()}`)
+    if (!up.ok) return sendJson(res, up.status, { error: up.error })
+    return sendJson(res, 200, up.data)
+  }
+
+  if (url.pathname === '/api/market/search') {
+    if (!msSearchRateOk(clientIp(req))) {
+      return sendJson(res, 429, { error: 'Rate limit exceeded' })
+    }
+    const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim()
+    if (q.length < 2 || q.length > 80) {
+      return sendJson(res, 400, { error: 'q must be between 2 and 80 characters' })
+    }
+    const rawRad = Number(url.searchParams.get('radius_km') || '10')
+    const safeRad = Number.isFinite(rawRad) ? Math.min(Math.max(1, rawRad), 50) : 10
+    const rawLimit = Number(url.searchParams.get('limit') || '30')
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, Math.trunc(rawLimit)), 100) : 30
+    const includePet = ['1', 'true', 'yes'].includes((url.searchParams.get('include_pet') || '').toLowerCase())
+    if (!isLive) {
+      return sendJson(res, 200, { mode: 'fixture', query: q, radius_km: safeRad, products: [] })
+    }
+    const cacheKey = `${q}|${safeRad}|${limit}|${includePet ? 1 : 0}`
+    const params = new URLSearchParams({ q, radius_km: String(safeRad), limit: String(limit) })
+    if (includePet) params.set('include_pet', '1')
+    const hit = msCacheGet(cacheKey)
+    if (hit) return sendJson(res, 200, hit)
+    const up = await marketSearchLive(cacheKey, params.toString())
     if (!up.ok) return sendJson(res, up.status, { error: up.error })
     return sendJson(res, 200, up.data)
   }
