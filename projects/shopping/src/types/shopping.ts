@@ -206,3 +206,44 @@ export interface MarketPromosResponse {
   last_sync_at: string | null
   promos: MarketPromo[]
 }
+
+export interface MarketSearchOffer {
+  store_id: string
+  store_name: string
+  chain_name: string
+  branch: string
+  address: string
+  distance_km: number | null
+  last_synced_at: string | null
+  regular_price: number
+  promo_price: number | null
+  promo_text: string | null
+  quantity: string
+  unit: string
+  price_per_unit: number
+}
+
+export interface MarketSearchProduct {
+  key: string
+  name: string
+  barcode: string
+  brand: string
+  category: string
+  quantity: string
+  unit: string
+  store_count: number
+  offer_count: number
+  min_price: number
+  max_price: number
+  price_per_unit: number
+  cheapest_store: string
+  offers: MarketSearchOffer[]
+}
+
+export interface MarketSearchResponse {
+  mode: 'live' | 'fixture'
+  query: string
+  radius_km: number
+  result_count: number
+  products: MarketSearchProduct[]
+}
