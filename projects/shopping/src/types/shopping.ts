@@ -208,42 +208,45 @@ export interface MarketPromosResponse {
 }
 
 export interface MarketSearchOffer {
+  chain: string
+  chain_name: string
   store_id: string
   store_name: string
-  chain_name: string
-  branch: string
+  city_name: string
   address: string
   distance_km: number | null
-  last_synced_at: string | null
-  regular_price: number
+  price: number
   promo_price: number | null
-  promo_text: string | null
-  quantity: string
-  unit: string
-  price_per_unit: number
+  promo_description: string | null
+  effective_price: number
+  price_per_unit: number | null
 }
 
 export interface MarketSearchProduct {
-  key: string
-  name: string
   barcode: string
-  brand: string
-  category: string
-  quantity: string
-  unit: string
+  name: string
+  manufacturer: string
+  is_weighted: boolean
+  basis: 'kg' | 'l' | null
+  size_label: string
+  match_all: boolean
+  match_count: number
   store_count: number
-  offer_count: number
   min_price: number
   max_price: number
-  price_per_unit: number
-  cheapest_store: string
+  min_price_per_unit: number | null
+  cheapest: MarketSearchOffer
   offers: MarketSearchOffer[]
 }
 
 export interface MarketSearchResponse {
-  mode: 'live' | 'fixture'
   query: string
+  terms: string[]
   radius_km: number
-  result_count: number
+  last_sync_at: string | null
+  relaxed: boolean
+  relaxed_to?: string
+  store_count?: number
+  total_products?: number
   products: MarketSearchProduct[]
 }
