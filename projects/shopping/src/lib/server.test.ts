@@ -140,3 +140,53 @@ describe('shopping BFF receipt write auth separation', () => {
     expect(validTok.status).toBe(400)
   })
 })
+
+describe('shopping BFF market search (Zizo C3)', () => {
+  const SEARCH_PORT = 13111
+  const SEARCH_URL = `http://127.0.0.1:${SEARCH_PORT}`
+  let searchProc: ChildProcess | null = null
+
+  beforeAll(async () => {
+    searchProc = spawn(process.execPath, [SERVER_PATH], {
+      env: { ...process.env, PORT: String(SEARCH_PORT), SHOPPING_API_URL: '' },
+      stdio: 'ignore',
+    })
+    await waitReady(`${SEARCH_URL}/health`)
+  })
+
+  afterAll(() => {
+    searchProc?.kill('SIGTERM')
+    searchProc = null
+  })
+
+  it('returns 400 when q is too short or too long', async () => {
+    expect((await fetch(`${SEARCH_URL}/api/market/search?q=x`)).status).toBe(400)
+    expect((await fetch(`${SEARCH_URL}/api/market/search?q=${'א'.repeat(81)}`)).status).toBe(400)
+  })
+
+  it('clamps radius_km to 1..50 and returns fixture empty products', async () => {
+    const low = await fetch(`${SEARCH_URL}/api/market/search?q=mi&radius_km=0`)
+    expect(low.status).toBe(200)
+    expect((await low.json()).radius_km).toBe(1)
+
+    const high = await fetch(
+      `${SEARCH_URL}/api/market/search?q=${encodeURIComponent('סלמון טרי')}&radius_km=999`,
+    )
+    expect(high.status).toBe(200)
+    const body = (await high.json()) as { mode: string; query: string; radius_km: number; products: unknown[] }
+    expect(body.mode).toBe('fixture')
+    expect(body.query).toBe('סלמון טרי')
+    expect(body.radius_km).toBe(50)
+    expect(body.products).toEqual([])
+  })
+
+  it('returns 429 after more than 30 requests per minute from the same client', async () => {
+    const url = `${SEARCH_URL}/api/market/search?q=rate+limit+probe`
+    let lastStatus = 200
+    for (let i = 0; i < 31; i++) {
+      const r = await fetch(url)
+      lastStatus = r.status
+    }
+    expect(lastStatus).toBe(429)
+  })
+})
