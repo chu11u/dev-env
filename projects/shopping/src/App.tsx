@@ -7,11 +7,26 @@ import { InsightsPanel } from './components/InsightsPanel'
 import { PricesPanel } from './components/PricesPanel'
 import { MarketComparePanel } from './components/MarketComparePanel'
 import { ItemHistoryModal } from './components/ItemHistoryModal'
+import { ProductSearchPanel } from './components/ProductSearchPanel'
 
-type TabId = 'weeks' | 'insights' | 'prices' | 'market'
+type TabId = 'weeks' | 'insights' | 'prices' | 'market' | 'search'
+
+const TAB_IDS: TabId[] = ['weeks', 'insights', 'prices', 'market', 'search']
+
+function initialTab(): TabId {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const requested = params.get('tab') as TabId | null
+    if (requested && TAB_IDS.includes(requested)) return requested
+    if (params.get('q')) return 'search'
+  } catch {
+    // ignore URL parsing errors
+  }
+  return 'weeks'
+}
 
 export function App() {
-  const [tab, setTab] = useState<TabId>('weeks')
+  const [tab, setTab] = useState<TabId>(initialTab)
   const [mode, setMode] = useState<'live' | 'fixture'>('fixture')
   const [weeks, setWeeks] = useState<WeekDetailModel[]>([])
   const [prices, setPrices] = useState<PriceEntry[]>([])
@@ -77,6 +92,7 @@ export function App() {
                   ['insights', 'תובנות'],
                   ['prices', 'מחירים'],
                   ['market', 'השוואת סופרים'],
+                  ['search', 'חיפוש מוצר'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -98,7 +114,9 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {loading ? (
+        {tab === 'search' ? (
+          <ProductSearchPanel />
+        ) : loading ? (
           <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
             טוען היסטוריית קניות...
           </div>
