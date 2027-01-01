@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { FadeInSection } from "@/components/common/FadeInSection";
 import { Clock, Calendar, ArrowLeft } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { getExtraPostCta } from "@/lib/postCtas";
 
 interface BlogPost {
   slug: string;
@@ -19,6 +20,7 @@ interface BlogPost {
   readTime: number;
   category?: string;
   coverImage?: string;
+  preview?: boolean;
 }
 
 const SCROLL_MILESTONES = [25, 50, 75, 100];
@@ -83,6 +85,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
   const { t, locale, isRtl } = useTranslation();
   const dateLocale = locale === "he" ? "he-IL" : "en-US";
   const articleRef = useReadingAnalytics(post.slug);
+  const extraCta = getExtraPostCta(post.slug);
 
   // Simple markdown rendering: headers, paragraphs, grouped lists, blockquotes, links
   const renderMarkdown = (md: string) => {
@@ -343,6 +346,15 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
                 </span>
               </div>
 
+              {post.preview ? (
+                <p
+                  className="mb-3 inline-block rounded-md border border-amber-700/30 bg-amber-100 px-3 py-1.5 font-body text-sm font-semibold text-amber-950"
+                  role="status"
+                >
+                  תצוגה מקדימה – לא פורסם
+                </p>
+              ) : null}
+
               <h1 className="font-heading text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-charcoal-800 mb-4">
                 {post.title}
               </h1>
@@ -395,7 +407,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
       <FadeInSection>
         <section className="bg-cream-50 pb-8 md:pb-12">
           <Container>
-            <div className="max-w-3xl mx-auto text-center">
+            <div className="max-w-3xl mx-auto flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <Button
                 variant="primary"
                 size="lg"
@@ -406,6 +418,19 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
               >
                 {t.blogCtaButton}
               </Button>
+              {extraCta ? (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  href={extraCta.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="post-extra-cta"
+                  data-umami-event-post={post.slug}
+                >
+                  {extraCta.label}
+                </Button>
+              ) : null}
             </div>
           </Container>
         </section>

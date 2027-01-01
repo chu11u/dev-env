@@ -12,6 +12,8 @@ export interface BlogPost {
   category?: string;
   coverImage?: string;
   content: string;
+  /** True when loaded via allowlisted preview API (draft / unpublished). */
+  preview?: boolean;
 }
 
 interface ApiPost {
@@ -24,6 +26,7 @@ interface ApiPost {
   status: "DRAFT" | "PUBLISHED";
   publishedAt: string | null;
   createdAt: string;
+  preview?: boolean;
 }
 
 function apiBase(): string {
@@ -55,7 +58,15 @@ function adaptApiPost(post: ApiPost): BlogPost {
     coverImage: post.featuredImage || undefined,
     content: post.content,
     readTime: estimateReadTime(post.content),
+    preview: Boolean(post.preview),
   };
+}
+
+function isDraftMarkdownFrontmatter(fmBlock: string): boolean {
+  const statusMatch = fmBlock.match(/^status:\s*(.+)$/m);
+  if (!statusMatch) return false;
+  const status = statusMatch[1].trim().replace(/^["']|["']$/g, "");
+  return status.toUpperCase() === "DRAFT";
 }
 
 /** Homepage featured posts (showOnHomepage / latest 3). */
@@ -100,28 +111,44 @@ export async function getAllBlogPosts(): Promise<BlogPost[]> {
   return getAllBlogPostsFromMarkdown();
 }
 
-/** Fetch a single published post by slug from the CMS API. */
+/** Fetch a single post: published API → preview API → markdown (published only). */
 export async function getBlogPostBySlug(
   slug: string,
 ): Promise<BlogPost | null> {
+  const base = apiBase();
+  const encoded = encodeURIComponent(slug);
+
   try {
-    const res = await fetch(
-      `${apiBase()}/api/blog/posts/${encodeURIComponent(slug)}`,
-      { next: { revalidate: 60 } },
-    );
+    const res = await fetch(`${base}/api/blog/posts/${encoded}`, {
+      next: { revalidate: 60 },
+    });
     if (res.ok) {
       const post = (await res.json()) as ApiPost;
       if (post.status !== "PUBLISHED") return null;
       return adaptApiPost(post);
     }
-    if (res.status === 404) {
-      // Fall through to markdown for legacy build-time posts
-    } else {
-      console.error("getBlogPostBySlug API error:", res.status);
+    if (res.status !== 404) {
+      console.error("getBlogPostBySlug published API error:", res.status);
     }
   } catch (err) {
-    console.error("getBlogPostBySlug API failed, falling back to markdown:", err);
+    console.error("getBlogPostBySlug published API failed:", err);
   }
+
+  try {
+    const previewRes = await fetch(`${base}/api/blog/preview/${encoded}`, {
+      cache: "no-store",
+    });
+    if (previewRes.ok) {
+      const post = (await previewRes.json()) as ApiPost;
+      return adaptApiPost(post);
+    }
+    if (previewRes.status !== 404) {
+      console.error("getBlogPostBySlug preview API error:", previewRes.status);
+    }
+  } catch (err) {
+    console.error("getBlogPostBySlug preview API failed:", err);
+  }
+
   return getBlogPostBySlugFromMarkdown(slug);
 }
 
@@ -133,7 +160,11 @@ export function getBlogSlugs(): string[] {
   return fs
     .readdirSync(CONTENT_DIR)
     .filter((file) => file.endsWith(".md") || file.endsWith(".mdx"))
-    .map((file) => file.replace(/\.(md|mdx)$/, ""));
+    .map((file) => file.replace(/\.(md|mdx)$/, ""))
+    .filter((slug) => {
+      const post = getBlogPostBySlugFromMarkdown(slug);
+      return post !== null;
+    });
 }
 
 function getBlogPostBySlugFromMarkdown(slug: string): BlogPost | null {
@@ -161,6 +192,8 @@ function getBlogPostBySlugFromMarkdown(slug: string): BlogPost | null {
 
   if (frontmatterMatch) {
     const fmBlock = frontmatterMatch[1];
+    if (isDraftMarkdownFrontmatter(fmBlock)) return null;
+
     content = frontmatterMatch[2];
 
     const titleMatch = fmBlock.match(/^title:\s*(.+)$/m);
@@ -201,7 +234,13 @@ function getBlogPostBySlugFromMarkdown(slug: string): BlogPost | null {
 }
 
 function getAllBlogPostsFromMarkdown(): BlogPost[] {
-  const slugs = getBlogSlugs();
+  if (!fs.existsSync(CONTENT_DIR)) return [];
+
+  const slugs = fs
+    .readdirSync(CONTENT_DIR)
+    .filter((file) => file.endsWith(".md") || file.endsWith(".mdx"))
+    .map((file) => file.replace(/\.(md|mdx)$/, ""));
+
   return slugs
     .map((slug) => getBlogPostBySlugFromMarkdown(slug))
     .filter((post): post is BlogPost => post !== null)

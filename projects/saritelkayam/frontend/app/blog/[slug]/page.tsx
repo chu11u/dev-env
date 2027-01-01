@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { getBlogPostBySlug, getBlogSlugs } from "@/lib/blog";
 import BlogPostContent from "./BlogPostContent";
 
-export const revalidate = 60;
 export const dynamicParams = true;
+/** Preview slugs are not known at build time; avoid static caching for post pages. */
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   try {
@@ -25,7 +26,7 @@ export async function generateMetadata(props: {
       description: "The requested blog post could not be found.",
     };
   }
-  return {
+  const metadata: Metadata = {
     title: `${post.title} | Sarit Elkayam Blog`,
     description: post.excerpt,
     openGraph: {
@@ -35,6 +36,10 @@ export async function generateMetadata(props: {
       publishedTime: post.date,
     },
   };
+  if (post.preview) {
+    metadata.robots = { index: false, follow: false };
+  }
+  return metadata;
 }
 
 export default async function BlogPostPage(props: {
