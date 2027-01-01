@@ -1,7 +1,12 @@
 import { Router, Request, Response } from "express";
 import * as fs from "fs";
-import * as path from "path";
 import db from "../lib/db";
+import { isPreviewSlugAllowed } from "../lib/blogPreview";
+import {
+  savePostAsMarkdown,
+  publicMarkdownPath,
+  DEFAULT_CONTENT_DIR,
+} from "../lib/blogMarkdown";
 
 const router = Router();
 
@@ -106,6 +111,33 @@ router.get("/blog/posts", async (_req: Request, res: Response) => {
   } catch (error) {
     console.error("GET /blog/posts error:", error);
     res.status(500).json({ error: "Failed to fetch posts" });
+  }
+});
+
+// GET /api/blog/preview/:slug — Allowlisted draft/preview (before :slug routes)
+router.get("/blog/preview/:slug", async (req: Request, res: Response) => {
+  const slug = String(req.params.slug);
+  if (!isPreviewSlugAllowed(slug)) {
+    return res.status(404).json({ error: "Post not found" });
+  }
+
+  try {
+    const post = await db.post.findUnique({
+      where: { slug },
+      include: { authors: { select: { id: true, name: true } } },
+    });
+    if (!post) {
+      return res.status(404).json({ error: "Post not found" });
+    }
+
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    res.json({
+      ...post,
+      preview: post.status !== "PUBLISHED",
+    });
+  } catch (error) {
+    console.error("GET /blog/preview/:slug error:", error);
+    res.status(500).json({ error: "Failed to fetch post" });
   }
 });
 
@@ -379,7 +411,7 @@ router.delete("/admin/blog/posts/:id", async (req: Request, res: Response) => {
     }
 
     // Delete markdown file
-    const filePath = path.join(CONTENT_DIR, `${path.basename(existing.slug)}.md`);
+    const filePath = publicMarkdownPath(existing.slug, DEFAULT_CONTENT_DIR);
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
@@ -390,56 +422,5 @@ router.delete("/admin/blog/posts/:id", async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to delete post" });
   }
 });
-
-// ─── Markdown Content Pipeline ───────────────────────────
-
-const CONTENT_DIR = path.join(
-  process.cwd(),
-  "..",
-  "frontend",
-  "public",
-  "content",
-  "posts",
-);
-
-async function savePostAsMarkdown(post: any) {
-  if (!post) return;
-  const authors = post.authors?.map((a: any) => a.name).join(", ") || "";
-  const frontmatter = `---
-title: ${escapeYaml(post.title)}
-slug: ${post.slug}
-excerpt: ${escapeYaml(post.excerpt)}
-featuredImage: ${post.featuredImage || ""}
-showOnHomepage: ${post.showOnHomepage ? "true" : "false"}
-status: ${post.status}
-publishedAt: ${post.publishedAt?.toISOString?.() || post.publishedAt || ""}
-authors: ${escapeYaml(authors)}
----
-
-${post.content}`;
-
-  // Ensure directory exists
-  if (!fs.existsSync(CONTENT_DIR)) {
-    fs.mkdirSync(CONTENT_DIR, { recursive: true });
-  }
-
-  const filePath = path.join(CONTENT_DIR, `${path.basename(post.slug)}.md`);
-  fs.writeFileSync(filePath, frontmatter, "utf-8");
-  console.log(`Markdown written: ${filePath}`);
-}
-
-function escapeYaml(value: string): string {
-  if (!value) return "";
-  // If value contains special YAML characters, wrap in quotes
-  if (
-    /[[:\{\}\[\]]/.test(value) ||
-    value.includes("#") ||
-    value.includes("'") ||
-    value.includes('"')
-  ) {
-    return `"${value.replace(/"/g, '\\"')}"`;
-  }
-  return value;
-}
 
 export default router;
