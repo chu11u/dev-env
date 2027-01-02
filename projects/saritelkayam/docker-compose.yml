@@ -34,6 +34,7 @@ services:
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET is required in .env}
       - ADMIN_SESSION_SECRET=${ADMIN_SESSION_SECRET:-}
       - CONTACT_TO=${CONTACT_TO:-}
+      - BLOG_PREVIEW_SLUGS=${BLOG_PREVIEW_SLUGS:-}
     volumes:
       - ../../project-data/saritelkayam/uploads:/app/uploads
       - ../../project-data/saritelkayam/contact:/app/data
