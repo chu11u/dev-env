@@ -9,7 +9,8 @@
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "generate": "prisma generate",
-    "seed": "npx ts-node seed.ts"
+    "seed": "npx ts-node seed.ts",
+    "test": "npx -y tsx@4.19.2 --test lib/*.test.ts routes/*.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.0.0",
